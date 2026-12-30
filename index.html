@@ -1,1 +1,4221 @@
+<html lang="tr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Pet King Simulator · v0.9.3.2</title>
+  <meta name="description" content="The Pet King Simulator v0.9.3.2. Krom Boşluğu (5. Ada), nadir Krom Damarı madenciliği, Başlangıç Paketi (3x Gökkuşağı Buzul Tilkisi) ve Gamepass mağazası, Noel Paketi ve Havale/EFT ödemesi.">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
 
+    /* ===== TEMA VE TEMEL STİLLER ===== */
+    :root {
+      --panel: rgba(22, 14, 50, .92);
+      --line: rgba(45, 212, 191, .38);
+      --text: #f5f3ff;
+      --muted: #a9a6cf;
+      --cta: #ea580c;
+      --cta-d: #7c2d12;
+      --glow: #2dd4bf;
+      color-scheme: dark;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Fredoka', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input {
+      font: inherit;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: #0b0718;
+      color: var(--text);
+      overscroll-behavior: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* ===== FEVER EKRAN ÇERÇEVESİ ===== */
+    #fever-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0;
+      transition: opacity .35s ease;
+      box-shadow:
+        inset 0 0 85px 18px rgba(249, 115, 22, .45),
+        inset 0 0 140px 28px rgba(250, 204, 21, .28);
+    }
+
+    #fever-vignette.active {
+      opacity: 1;
+      animation: feverVignette 1.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes feverVignette {
+      from {
+        box-shadow:
+          inset 0 0 70px 14px rgba(249, 115, 22, .38),
+          inset 0 0 120px 20px rgba(250, 204, 21, .22);
+      }
+      to {
+        box-shadow:
+          inset 0 0 110px 24px rgba(249, 115, 22, .62),
+          inset 0 0 175px 38px rgba(250, 204, 21, .38);
+      }
+    }
+
+    /* ===== HUD VE KONTROLLER ===== */
+    #ui {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-l,
+    .hud-r,
+    #joystick-zone,
+    #jump-btn {
+      pointer-events: auto;
+    }
+
+    .hud-l {
+      position: absolute;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      align-items: flex-start;
+      max-width: 62vw;
+    }
+
+    .hud-r {
+      position: absolute;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 6px 13px;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, .3);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+
+    .coin b {
+      color: #fde68a;
+      font-size: 19px;
+    }
+
+    .coin-ico {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fef3c7, #f59e0b);
+      color: #451a03;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    /* Krom para birimi stili (gümüş uzay parçası) */
+    .krom-pill {
+      border-color: rgba(203, 213, 225, .6);
+      background: rgba(19, 23, 42, .92);
+    }
+
+    .krom-pill b {
+      color: #e2e8f0;
+      font-size: 16px;
+      letter-spacing: .3px;
+    }
+
+    .krom-ico {
+      width: 22px;
+      height: 22px;
+      flex: none;
+      clip-path: polygon(50% 0%, 88% 22%, 100% 62%, 72% 100%, 24% 92%, 0% 48%, 18% 12%);
+      background: conic-gradient(from 40deg, #f8fafc, #94a3b8, #e2e8f0, #475569, #cbd5e1, #f8fafc);
+      box-shadow: 0 0 10px rgba(226, 232, 240, .65);
+      position: relative;
+      display: inline-block;
+    }
+
+    .krom-ico::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      background: rgba(15, 23, 42, .55);
+    }
+
+    /* Başlangıç Paketi HUD Butonu */
+    .starter-pill {
+      background: linear-gradient(110deg, #312e81, #6d28d9, #be185d);
+      border: 1.5px solid #fde047;
+      color: #fef08a;
+      font-size: 13px;
+      padding: 6px 13px;
+      box-shadow: 0 0 16px rgba(250, 204, 21, .35), 0 8px 20px rgba(0, 0, 0, .35);
+      animation: starterPulse 2.2s ease-in-out infinite alternate;
+    }
+
+    .starter-pill.bought {
+      background: rgba(30, 41, 59, .88);
+      border-color: rgba(148, 163, 184, .35);
+      color: #94a3b8;
+      box-shadow: none;
+      animation: none;
+      cursor: default;
+    }
+
+    @keyframes starterPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .zone-pill {
+      font-size: 13px;
+      padding: 5px 12px;
+      border-color: rgba(251, 146, 60, .45);
+      color: #fed7aa;
+    }
+
+    .fever-pill {
+      padding: 5px 11px;
+      gap: 8px;
+      min-width: 170px;
+      cursor: default;
+      border-color: rgba(250, 204, 21, .45);
+    }
+
+    .fever-pill.active {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, .55);
+      animation: pulseFever .7s infinite alternate;
+    }
+
+    @keyframes pulseFever {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .fever-wrap {
+      flex: 1;
+      height: 9px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .12);
+      overflow: hidden;
+      min-width: 72px;
+    }
+
+    .fever-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #f97316, #fde047, #f43f5e);
+      transition: width .15s linear;
+    }
+
+    .side {
+      position: relative;
+      width: 66px;
+      height: 56px;
+      border-radius: 17px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    .side i {
+      font-style: normal;
+      font-size: 19px;
+      line-height: 1.1;
+    }
+
+    .side small {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    #qdot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #f43f5e;
+      border: 2px solid #0b0718;
+    }
+
+    #joystick-zone {
+      position: absolute;
+      left: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .08);
+      border: 2px solid rgba(255, 255, 255, .22);
+      touch-action: none;
+    }
+
+    #joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 56px;
+      height: 56px;
+      margin: -28px 0 0 -28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fdba74, #ea580c);
+      border: 3px solid #fff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .4);
+      pointer-events: none;
+    }
+
+    #jump-btn {
+      position: absolute;
+      right: 20px;
+      bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fb923c, #c2410c);
+      border: 3px solid #fed7aa;
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+      box-shadow: 0 6px 0 #7c2d12, 0 12px 20px rgba(0, 0, 0, .35);
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    #jump-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #7c2d12;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      padding: 6px 12px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    @media (pointer: coarse) {
+      .hint { display: none; }
+    }
+
+    /* ===== UÇAN METİN VE TOAST ===== */
+    #fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+
+    .ftxt {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      font-weight: 700;
+      font-size: 20px;
+      white-space: nowrap;
+      text-shadow: 0 2px 0 #000, 0 0 12px rgba(0, 0, 0, .5);
+      animation: up .95s ease-out forwards;
+    }
+
+    @keyframes up {
+      to {
+        transform: translate(-50%, -98px);
+        opacity: 0;
+      }
+    }
+
+    /* ===== ANA MENÜ ===== */
+    #menu {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: calc(40px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 40%, rgba(11, 7, 24, 0) 40%, rgba(11, 7, 24, .85) 100%);
+    }
+
+    #menu > * { pointer-events: auto; }
+
+    .logo {
+      text-align: center;
+      text-shadow: 0 0 30px rgba(45, 212, 191, .45);
+    }
+
+    .logo h1 {
+      font-size: clamp(36px, 9.5vw, 58px);
+      line-height: .96;
+      font-weight: 700;
+    }
+
+    .logo p {
+      color: var(--glow);
+      font-weight: 600;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+
+    .card {
+      width: min(380px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+      backdrop-filter: blur(8px);
+    }
+
+    .card label {
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .err {
+      color: #fda4af;
+      font-size: 13px;
+      min-height: 16px;
+    }
+
+    .info {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    input {
+      background: #0f0a26;
+      border: 1.5px solid var(--line);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 17px;
+      outline: none;
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+    }
+
+    input:focus {
+      border-color: var(--glow);
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, .2);
+    }
+
+    /* ===== BUTONLAR ===== */
+    .btn {
+      background: var(--cta);
+      color: #fff;
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--cta-d), 0 10px 20px rgba(0, 0, 0, .35);
+      transition: transform .08s, box-shadow .08s;
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--cta-d);
+    }
+
+    .btn.big { width: 100%; font-size: 18px; padding: 14px; }
+    .btn.sm { padding: 7px 11px; font-size: 12px; border-radius: 11px; box-shadow: 0 3px 0 var(--cta-d); white-space: nowrap; }
+    .btn.xs { padding: 5px 8px; font-size: 11px; border-radius: 9px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+    .btn.ghost { background: transparent; border: 1.5px solid var(--line); box-shadow: none; color: var(--text); }
+    .btn.off { background: #3f3658; box-shadow: 0 3px 0 #231d33; color: #9f98bd; }
+    .btn.danger { background: #b91c1c; color: #fee2e2; box-shadow: 0 3px 0 #7f1d1d; }
+    .btn.gold { background: #facc15; color: #422006; box-shadow: 0 3px 0 #a16207; }
+    .btn.rainbow { background: linear-gradient(90deg, #ff5f6d, #ffc371, #38ef7d, #38bdf8, #c084fc); color: #0b0718; box-shadow: 0 3px 0 #4c1d95; }
+    .btn.krom { background: linear-gradient(120deg, #f8fafc, #94a3b8, #cbd5e1); color: #0f172a; box-shadow: 0 3px 0 #334155; }
+    .btn.hell { background: #dc2626; color: #fff; box-shadow: 0 3px 0 #7f1d1d; }
+    .btn.ice { background: #2c5e5b; color: #e2e8f0; box-shadow: 0 3px 0 #162a3d; }
+    .btn.star { background: #7c3aed; color: #fef08a; box-shadow: 0 3px 0 #3b0764; }
+    .btn.void { background: linear-gradient(120deg, #1e293b, #475569, #312e81); color: #f8fafc; box-shadow: 0 3px 0 #090d16; border: 1px solid #cbd5e1; }
+    .btn.pay { background: linear-gradient(90deg, #16a34a, #22c55e); color: #052e16; box-shadow: 0 4px 0 #14532d; }
+
+    /* ===== MODALLAR VE KARTLAR ===== */
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 3, 15, .66);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+
+    @media (min-width: 700px) {
+      #modal { align-items: center; }
+    }
+
+    .sheet {
+      width: min(600px, 100%);
+      max-height: 86vh;
+      max-height: 86dvh;
+      background: #160e32;
+      border: 1px solid var(--line);
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      flex-direction: column;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+
+    @media (min-width: 700px) {
+      .sheet { border-radius: 24px; }
+    }
+
+    .sh {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .sh h2 { font-size: 20px; }
+
+    .x {
+      background: none;
+      border: 0;
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    #m-body {
+      overflow-y: auto;
+      padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    .chip {
+      border: 1.5px solid var(--line);
+      background: none;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .chip.on {
+      background: var(--glow);
+      color: #042f2e;
+      border-color: var(--glow);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 10px;
+    }
+
+    .card2 {
+      background: #20154a;
+      border: 1.5px solid var(--c);
+      border-radius: 16px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-start;
+      position: relative;
+    }
+
+    .card2.on { box-shadow: inset 0 0 0 2px var(--glow); }
+
+    .card2.rainbow-card {
+      border: 2px solid transparent;
+      background:
+        linear-gradient(#1f1347, #1f1347) padding-box,
+        linear-gradient(120deg, #ff5f6d, #facc15, #4ade80, #38bdf8, #c084fc, #f43f5e) border-box;
+      box-shadow: 0 0 14px rgba(192, 132, 252, .3);
+    }
+
+    .card2.pick { cursor: pointer; }
+    .card2.sel { background: #3b2d0c; border-color: #facc15; box-shadow: inset 0 0 0 2px #facc15; }
+    .card2.sel-rb { border: 2px solid #f472b6; background: #3b1742; box-shadow: inset 0 0 0 2px #38bdf8; }
+    .card2.locked { opacity: .58; filter: grayscale(.45); }
+
+    .card-top {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .lock-btn {
+      background: rgba(255, 255, 255, .09);
+      border: 1px solid rgba(255, 255, 255, .2);
+      color: #f8fafc;
+      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      cursor: pointer;
+      flex: none;
+    }
+
+    .lock-btn.is-locked {
+      background: rgba(250, 204, 21, .2);
+      border-color: #facc15;
+    }
+
+    .card2 small,
+    .item small {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #1b1030;
+      background: var(--c, #cbd5e1);
+      border-radius: 8px;
+      padding: 2px 7px;
+      display: inline-block;
+    }
+
+    .badge.rb {
+      background: linear-gradient(90deg, #ff5f6d, #facc15, #4ade80, #38bdf8, #c084fc);
+      color: #0b0718;
+    }
+
+    .odds-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+
+    .odd-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--oc, #cbd5e1);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .odd-check { color: #4ade80; font-weight: 700; }
+
+    .idx-dots {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 12px;
+    }
+
+    .idx-dot {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, .08);
+      color: #6b7280;
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    .idx-dot.got { background: #2dd4bf; color: #042f2e; }
+    .idx-dot.got-g { background: #facc15; color: #422006; }
+    .idx-dot.got-r { background: linear-gradient(90deg, #ff5f6d, #facc15, #38bdf8, #c084fc); color: #0b0718; }
+
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #1d1446;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .item > div {
+      flex: 1;
+      min-width: 150px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .egg-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 50% 50% 46% 46%;
+      background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%, #1e1b4b);
+      flex: none;
+      box-shadow: 0 0 14px var(--c);
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .1);
+      overflow: hidden;
+      margin: 6px 0 2px;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #2dd4bf, #d946ef);
+    }
+
+    .tip {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 11px;
+      line-height: 1.45;
+    }
+
+    .warn-box {
+      background: rgba(185, 28, 28, .2);
+      border: 1px solid rgba(248, 113, 113, .45);
+      color: #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    .krom-box {
+      background: rgba(148, 163, 184, .14);
+      border: 1px solid rgba(203, 213, 225, .4);
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Ödeme Formu Stilleri */
+    .pay-banner {
+      background: linear-gradient(120deg, #1e1b4b, #312e81, #4c1d95);
+      border: 1.5px solid #fde047;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pay-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #0f0a26;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .pay-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pay-field label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .pay-field input {
+      padding: 10px 12px;
+      font-size: 15px;
+      border-radius: 11px;
+    }
+
+    .pay-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pay-err {
+      color: #fda4af;
+      font-size: 12.5px;
+      min-height: 16px;
+      font-weight: 600;
+    }
+
+    .pay-sec {
+      font-size: 11.5px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .pay-spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255, 255, 255, .18);
+      border-top-color: #2dd4bf;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 10px auto;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty { color: var(--muted); text-align: center; padding: 20px 0; }
+
+    .reveal {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+
+    .orb {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff, var(--c) 40%, #1e1b4b 75%);
+      box-shadow: 0 0 36px var(--c);
+      margin-bottom: 4px;
+    }
+
+    .reveal b { font-size: 23px; }
+
+    .streak-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+      width: 100%;
+    }
+
+    .s-day {
+      background: rgba(255, 255, 255, .07);
+      border-radius: 8px;
+      padding: 5px 2px;
+      text-align: center;
+      font-size: 10px;
+      border: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .s-day.done { background: rgba(45, 212, 191, .22); border-color: #2dd4bf; color: #99f6e4; }
+    .s-day.now { background: rgba(250, 204, 21, .24); border-color: #fde047; color: #fef08a; font-weight: 700; }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 20px);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: .25s;
+      pointer-events: none;
+      z-index: 50;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  
+.pack{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;border-radius:18px;padding:16px;margin-bottom:14px}
+.frost{border:2px solid #67e8f9;background:linear-gradient(160deg,#10324d,#3b1d6e);box-shadow:0 0 16px rgba(103,232,249,.35)}
+.xmas{border:2px solid #7dd3fc;outline:2px solid #9f1239;background:linear-gradient(160deg,#0c2a44,#2a0612);box-shadow:0 0 24px rgba(125,211,252,.55)}
+.xmas::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 75px 85px,#bae6fd,transparent),radial-gradient(2px 2px at 115px 15px,#fff,transparent);background-size:130px 120px;animation:snow 5s linear infinite}
+@keyframes snow{to{background-position:0 120px,0 120px,0 120px}}
+.badge.ultra{background:linear-gradient(90deg,#ff1e56,#450a0a);color:#fff}
+.iban{user-select:text;-webkit-user-select:text;word-break:break-all}
+.admin-link{display:block;margin:18px auto 0;background:none;border:0;color:#6b7280;font-size:11px;cursor:pointer}
+@media (max-height:560px){.side{height:44px;width:56px}.side small{display:none}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+#tp-set{position:fixed;inset:0;z-index:45;background:rgba(5,3,15,.7);display:flex;align-items:center;justify-content:center;padding:12px}
+#tp-set .sheet{border-radius:20px;padding:16px;overflow:auto}
+#tp-set select,#tp-set input[type=range]{flex:1;max-width:55%}
+#tp-set select{padding:6px;border-radius:8px;background:#0f0a26;color:#fff}
+/* Cam efektli, mobil uyumlu ana kontrol paneli */
+  #menu{overflow-y:auto;gap:18px;justify-content:center;padding:24px 14px;background:radial-gradient(ellipse at center,rgba(10,8,30,.24),rgba(5,5,20,.82))}
+  #menu .logo{pointer-events:auto}
+  #menu .logo h1{font-size:clamp(34px,7vw,64px);letter-spacing:-1.5px;background:linear-gradient(110deg,#fff,#5eead4,#c4b5fd,#fff);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 15px #2dd4bf66)}
+  #menu .card{width:min(480px,100%);padding:clamp(16px,4vw,28px);background:linear-gradient(140deg,rgba(37,25,75,.82),rgba(15,23,42,.72));border:1px solid #a5f3fc66;box-shadow:0 24px 80px #0009, inset 0 1px #ffffff33;backdrop-filter:blur(22px)}
+  #menu .card .row{margin:0;display:flex;flex-wrap:nowrap}
+  #menu .card .row input{min-width:0}
+  #menu .host-cta{background:linear-gradient(110deg,#f97316,#db2777);box-shadow:0 5px 0 #831843,0 0 28px #f9731644}
+  #menu .version-tag{display:inline-block;padding:4px 12px;border-radius:99px;border:1px solid #5eead4;background:#134e4a88;color:#ccfbf1}
+  #menu .menu-summary{margin:12px auto 0;max-width:520px;padding:8px 13px;border:1px solid #ffffff38;border-radius:99px;background:#0f172abb;font-size:12px;color:#e2e8f0;overflow-wrap:anywhere}
+  #menu .menu-tools{pointer-events:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:650px}
+  #menu .menu-tools button{border:1px solid #ffffff55;background:#1e293bbd;color:#f8fafc;border-radius:14px;padding:11px 14px;cursor:pointer;backdrop-filter:blur(14px);font:inherit}
+  #menu .menu-tools button:hover{background:#334155}
+  @media(max-width:420px){#menu{justify-content:flex-start}#menu .menu-tools button{flex:1 1 42%;font-size:12px;padding:10px 5px}}
+  @media(max-height:690px){#menu{justify-content:flex-start}}
+</style>
+</head>
+<body>
+  <canvas id="game-canvas" width="645" height="918"></canvas>
+  <div id="fever-vignette"></div>
+
+  <!-- ===== OYUN ARAYÜZÜ (HUD) ===== -->
+  <div id="ui" hidden="">
+    <div class="hud-l"><button class="pill" hidden=""></button>
+      <div class="pill" id="b-prof">👤 <span id="h-name">Kral150</span></div>
+      <div class="pill coin"><span class="coin-ico">Z</span><b id="h-z">320,9</b></div>
+      <div class="pill krom-pill" id="b-krom" title="Yalnızca 5. Adadaki nadir Krom Damarlarından kazanılır">
+        <span class="krom-ico"></span><b id="h-krom">0,00</b><span>Krom</span>
+      </div>
+      <button class="pill starter-pill" id="b-starter">🎁 Başlangıç Paketi (10 TL)</button>
+      <div class="pill" id="h-pets">🐾 3/3 Takılı</div>
+      <div class="pill" id="h-rate">⚡ 1,9 Z / kristal</div>
+      <div class="pill zone-pill" id="h-zone">🏝️ Ana Ada (+0 Z)</div>
+      <div class="pill fever-pill" id="h-fever-pill">
+        <span id="h-fever-lbl">🔥 0%</span>
+        <div class="fever-wrap"><div class="fever-bar" id="h-fever-bar" style="width: 0%;"></div></div>
+      </div>
+    <div class="pill">🆔 PK-QJFCQD</div></div>
+    <div class="hud-r">
+      <button class="side" id="b-miner"><i>⛏️</i><small>Z Miner</small></button>
+        <button class="side" id="b-gp"><i>👑</i><small>Gamepass</small></button>
+      <button class="side" id="b-snd"><i>🔊</i><small>Ses</small></button>
+      <button class="side" id="b-map"><i>🗺️</i><small>Adalar</small></button>
+      <button class="side" id="b-inv"><i>🐾</i><small>Envanter</small></button>
+      <button class="side" id="b-quest"><i>🎯</i><small>Görevler</small><span id="qdot" hidden=""></span></button>
+      <button class="side" id="b-rebirth"><i>♻️</i><small>Rebirth</small></button>
+    <button class="side"><i>⚙️</i><small>Ayarlar</small></button></div>
+    <div id="joystick-zone" style="display: none; transform-origin: left bottom; transform: scale(1);"><div id="joy-knob"></div></div>
+    <button id="jump-btn">ZIPLA</button>
+    <div class="hint">WASD: Hareket · Boşluk: Zıpla · Sürükle: Kamera</div>
+  </div>
+
+  <!-- ===== ANA MENÜ ===== -->
+  <div id="menu">
+    <div class="logo">
+      <h1>The Pet King<br>Simulator</h1>
+      <p><span class="version-tag">v0.9.3.2</span> · Yeni nesil pet macerası</p>
+        <div class="menu-summary" id="menu-summary">🆔 PK-QJFCQD · 320,9 Z · 0,00 Krom · 🐾 7 Pet</div>
+    </div>
+    <div class="card">
+      <label for="name-in">👤 Kullanıcı Adı</label>
+      <input id="name-in" maxlength="16" autocomplete="off">
+      <div class="err" id="name-err"></div>
+      <button class="btn big" id="start">🎮 Tek Başına Oyna</button>
+      <div class="info" id="menu-info">Kayıtlı ilerleme: 320,9 Z · 0,00 Krom · 7 pet</div>
+      <button class="btn big host-cta">🚀 Sunucu Kur (Host Ol)</button><div class="row"><input placeholder="TPK-1234" maxlength="8" style="flex:1" aria-label="Oda kodu"><button class="btn">🔑 Bağlan</button></div></div>
+      <nav class="menu-tools" aria-label="Hızlı erişim">
+        <button id="menu-settings" type="button">⚙️ Ayarlar</button>
+        <button id="menu-notes" type="button">📖 Güncelleme Notları</button>
+        <button id="menu-sound" type="button">🔊 Ses Açık</button>
+        <button id="menu-guide" type="button">ℹ️ Nasıl Oynanır</button>
+      </nav>
+    </div>
+    <!-- ===== MODAL PENCERE ===== -->
+  <div id="modal" hidden="">
+    <section class="sheet">
+      <header class="sh">
+        <h2 id="m-title"></h2>
+        <button class="x" id="m-close" aria-label="Kapat">✕</button>
+      </header>
+      <div id="m-body"></div>
+    </section>
+  </div>
+
+  <div id="fx"></div>
+  <div id="toast"></div>
+
+  <script>
+    // ===== 1. DOM REFERANSLARI VE SABİTLER =====
+    const $ = id => document.getElementById(id);
+    const cv = $('game-canvas');
+    const modal = $('modal');
+    const mBody = $('m-body');
+    const menuEl = $('menu');
+    const nameIn = $('name-in');
+    const jz = $('joystick-zone');
+    const jk = $('joy-knob');
+    const feverVig = $('fever-vignette');
+
+    // Mevcut kayıt anahtarı korunur ve v0.9.3.2 alanlarına güvenle taşınır
+    const KEY = 'tpks-v0931-profile';
+    const VERSION = 'v0.9.3.2';
+
+    // Ada yarıçapları ve merkez konumları
+    const ISL = 26;
+    const HISL = 24;
+    const IISL = 24;
+    const SISL = 24;
+    const VISL = 24; // 5. Ada: Krom Boşluğu / Obsidyen Zirvesi
+
+    const HX = 70;   // Cehennem Adası X
+    const IX = -70;  // Buzul Adası X
+    const SX = 140;  // Yıldız Bulutu Adası X
+    const VX = 210;  // Krom Boşluğu (5. Ada) X
+
+    // Cehennem Adası batı genişletme
+    const HELL_WEST_LOCAL_X = -17.5;
+    const HELL_WEST_LOCAL_Z = -10.5;
+    const HELL_WEST_RADIUS = 9.5;
+    const GOLEM_WORLD_X = HX - 19.5;
+    const GOLEM_WORLD_Z = -10.5;
+
+    // Köprü sınırları
+    const BRIDGE_HALF_Z = 3.2;
+    const H_BRIDGE_MIN = 24, H_BRIDGE_MAX = 48;
+    const I_BRIDGE_MIN = -48, I_BRIDGE_MAX = -24;
+    const S_BRIDGE_MIN = 94, S_BRIDGE_MAX = 116;
+    const V_BRIDGE_MIN = 164, V_BRIDGE_MAX = 186;
+
+    // Ada açma bedelleri
+    const HELL_COST = 1000;
+    const ICE_COST = 5000;
+    const STAR_COST = 25000;
+    const VOID_COST = 150000;
+
+    // Kristal limitleri
+    const MAXC = 32;
+    const MAXHC = 22;
+    const MAXIC = 24;
+    const MAXSC = 22;
+    const MAXVC = 20;
+    const MAX_CHROME_NODES = 2; // Aynı anda en fazla 2 nadir Krom Damarı
+    const CHROME_RESPAWN_MIN = 35 / 1.2;
+    const CHROME_RESPAWN_MAX = 45 / 1.2;
+    const MAX_PARTS = 100;
+
+    // Ada bonusları (normal kristaller için; Krom Damarına asla uygulanmaz)
+    const ISLAND_BONUS = { main: 0, hell: 0.5, ice: 1.0, star: 2.0, void: 3.5 };
+
+    // Fever ayarları
+    const FEVER_DURATION = 10;
+    const FEVER_NEED = 120;
+    const FEVER_GAIN = 5;
+    const FEVER_MULT = 1.5;
+    const XMAS_MULT = 10; // Yobaz Baba takılıyken Z çarpanı
+
+    const BOSS_INTERVAL = 40;
+    const BOSS_MULT = 3;
+    const INCOME_INTERVAL = 8;
+
+    const STREAK_REWARDS = [25, 45, 75, 120, 180, 260, 500];
+    const INDEX_MILESTONES = [3, 6, 10, 14, 17, 20];
+
+    // Etkileşim alanları
+    const ZONES = {
+      shop:     { x: -11,           z: -10,           r: 3.3 },
+      gold:     { x: 11,            z: -10,           r: 3.3 },
+      rainbow:  { x: 0,             z: -15,           r: 3.2 },
+      gate:     { x: 24.5,          z: 0,             r: 2.9 },
+      iceGate:  { x: -24.5,         z: 0,             r: 2.9 },
+      starGate: { x: 94.5,          z: 0,             r: 2.9 },
+      voidGate: { x: 164.5,         z: 0,             r: 2.9 },
+      hellEgg:  { x: HX,            z: -10,           r: 3.5 },
+      golem:    { x: GOLEM_WORLD_X, z: GOLEM_WORLD_Z, r: 3.6 },
+      iceEgg:   { x: IX,            z: -10,           r: 3.5 },
+      starEgg:  { x: SX,            z: -10,           r: 3.5 },
+      miner:    { x: 0, z: -7, r: 2.5 },
+        voidEgg:  { x: VX,            z: -10,           r: 3.5 }
+    };
+
+    // ===== 2. OYUN DURUMU DEĞİŞKENLERİ =====
+    const ui = { locked: true };
+    const game = { menu: true };
+    const keys = {};
+    const cs = { yaw: 0, pitch: .45, dist: 9 };
+    const pl = { vy: 0, walk: 0, face: 0, cheer: 0 };
+
+    const petMap = new Map();
+    const crys = [];
+    const chromeNodes = []; // Sadece 5. Adada çıkan nadir Krom Damarları
+    const parts = [];
+    const zoneInside = {
+      shop: false, gold: false, rainbow: false,
+      gate: false, iceGate: false, starGate: false, voidGate: false,
+      hellEgg: false, golem: false, iceEgg: false, starEgg: false, voidEgg: false, miner: false
+    };
+
+    let eggA = null;
+    let lastPets = [];
+    let panel = null;
+    let invTab = 'pets';
+    let invFilter = 'all';
+    let sellConfirmUid = null;
+    let goldSel = [];
+    let rainbowSel = [];
+    let respawnT = 0;
+    let iceRespawnT = 0;
+    let chromeRespawnT = 18;
+    let bossT = 25;
+    let saveT = 3;
+    let hudT = 0;
+    let fever = 0;
+    let feverTimer = 0;
+    let feverDecayT = 0;
+    let joyX = 0, joyY = 0, joyId = null;
+    let dragId = null, lx = 0, ly = 0;
+    let payPack = 'starter', adminOk = false, adminFilter = 'pending'; // 'offer' | 'form' | 'processing'
+
+    // Bellek dostu yeniden kullanılabilir vektör ve renkler
+    const _vCamTarget = new THREE.Vector3();
+    const _vPetTarget = new THREE.Vector3();
+    const _vDelta = new THREE.Vector3();
+    const _vProj = new THREE.Vector3();
+    const _bgColors = {
+      main: new THREE.Color(0x140b33),
+      hell: new THREE.Color(0x2a0808),
+      ice:  new THREE.Color(0x162a3d),
+      star: new THREE.Color(0x1b1038),
+      void: new THREE.Color(0x0b0f1e)
+    };
+
+    // ===== 3. VERİ TABLOLARI (PETLER, ENDERLİKLER, YUMURTALAR, GOLEM) =====
+    const RAR = {
+      common:    ['Sıradan', '#cbd5e1'],
+      rare:      ['Seçkin', '#38bdf8'],
+      epic:      ['Epik', '#c084fc'],
+      legendary: ['Efsanevi', '#fb923c'],
+      mythic:    ['Mitik', '#f43f5e'],
+      ultra: ['Ultra', '#ff1e56']
+    };
+    const RK = Object.keys(RAR);
+
+    const RAR_BASE_VALUE = {
+      common: 12,
+      rare: 120,
+      epic: 300,
+      legendary: 900,
+      mythic: 2500,
+      ultra: 12000
+    };
+
+    const TIER_ADD_FACTOR = {
+      normal: 1.0,
+      gold: 1.7,
+      rainbow: 3.5
+    };
+
+    const TIER_SELL_FACTOR = {
+      normal: 1.0,
+      gold: 2.2,
+      rainbow: 4.5
+    };
+
+    const ABT = {
+      mine: 'Maden Hızı',
+      magnet: 'Mıknatıs',
+      luck: 'Kritik Şansı',
+      speed: 'Hız Aurası',
+      income: 'Pasif Gelir'
+    };
+
+    const PETS = {
+      slime:           { n: 'Slime',           r: 'common',    b: 0.20,  a: ['mine', .08],    c: 0x84cc16, s: 'sph', p: [] },
+      kedi:            { n: 'Kedi',            r: 'common',    b: 0.25,  a: ['magnet', .5],   c: 0xfb923c, s: 'box', p: ['ears', 'tail'] },
+      tavsan:          { n: 'Tavşan',          r: 'common',    b: 0.22,  a: ['speed', .06],   c: 0xf1f5f9, s: 'sph', p: ['longears', 'tail'] },
+      tilki:           { n: 'Tilki',           r: 'rare',      b: 0.40,  a: ['mine', .15],    c: 0xf59e0b, s: 'box', p: ['ears', 'tail'] },
+      kurt:            { n: 'Kurt',            r: 'rare',      b: 0.45,  a: ['luck', .04],    c: 0x94a3b8, s: 'box', p: ['ears', 'tail'] },
+      robot:           { n: 'Robot',           r: 'rare',      b: 0.70,  a: ['income', 1],    c: 0x38bdf8, s: 'box', p: ['antenna'] },
+      anka:            { n: 'Anka',            r: 'rare',      b: 0.80,  a: ['speed', .10],   c: 0xfacc15, s: 'sph', p: ['beak', 'wings'] },
+      kristal:         { n: 'Kristal Kurdu',   r: 'rare',      b: 0.90,  a: ['magnet', 1],    c: 0x2dd4bf, s: 'oct', p: ['spikes'] },
+      ejder:           { n: 'Ejderha',         r: 'epic',      b: 1.25,  a: ['luck', .08],    c: 0xa855f7, s: 'oct', p: ['horns', 'wings', 'tail'] },
+      aslan:           { n: 'Kraliyet Aslanı', r: 'epic',      b: 1.40,  a: ['magnet', 1.4],  c: 0xeab308, s: 'sph', p: ['crown', 'ears'] },
+      ahtapot:         { n: 'Kozmik Ahtapot',  r: 'legendary', b: 2.00,  a: ['mine', .28],    c: 0xd946ef, s: 'sph', p: ['tentacles'] },
+      phoenix:         { n: 'Nebula Anka',     r: 'legendary', b: 2.40,  a: ['luck', .14],    c: 0xf43f5e, s: 'oct', p: ['wings', 'crown'] },
+      ruh:             { n: 'Nebula Ruhu',     r: 'mythic',    b: 3.50,  a: ['income', 3],    c: 0x67e8f9, s: 'sph', p: ['halo', 'wings'] },
+
+      // Cehennem Adası Petleri
+      lav_golem:       { n: 'Lav Golemi',      r: 'epic',      b: 1.80,  a: ['mine', .25],    c: 0xdc2626, s: 'box', p: ['horns', 'spikes', 'lava'] },
+      cehennem_tazisi: { n: 'Cehennem Tazısı', r: 'legendary', b: 2.80,  a: ['speed', .16],   c: 0xef4444, s: 'box', p: ['ears', 'horns', 'tail', 'lava'] },
+      ifrit_krali:     { n: 'İfrit Kralı',     r: 'mythic',    b: 4.50,  a: ['income', 5],    c: 0xb91c1c, s: 'oct', p: ['crown', 'wings', 'halo', 'lava'] },
+
+      // 3. Ada: Buzul Adası Petleri
+      buzul_tilki:     { n: 'Buzul Tilkisi',   r: 'legendary', b: 1.80,  a: ['magnet', 0.9],  c: 0x7e8fb8, s: 'box', p: ['ears', 'tail', 'frost'] },
+      ayaz_geyigi:     { n: 'Ayaz Geyiği',     r: 'mythic',    b: 6.20,  a: ['speed', 0.22],  c: 0x67e8f9, s: 'oct', p: ['antlers', 'wings', 'halo'] },
+
+      // 4. Ada: Yıldız Bulutu Adası Petleri
+      bulut_pegazus:   { n: 'Bulut Pegazusu',  r: 'legendary', b: 8.50,  a: ['mine', 0.35],   c: 0xfef3c7, s: 'box', p: ['wings', 'horn', 'halo'] },
+      galaksi_baykusu: { n: 'Galaksi Baykuşu', r: 'mythic',    b: 14.00, a: ['income', 12],   c: 0x312e81, s: 'oct', p: ['wings', 'beak', 'crown', 'orbit'] },
+
+      // 5. Ada: Krom Boşluğu / Obsidyen Zirvesi Petleri
+      obsidyen_kurdu:  { n: 'Obsidyen Kurdu',  r: 'legendary', b: 16.50, a: ['mine', 0.45],   c: 0x334155, s: 'box', p: ['ears', 'tail', 'spikes', 'orbit'] },
+      krom_ejderi:     { n: 'Krom Ejderi',     r: 'mythic',    b: 28.00, a: ['speed', 0.30],  c: 0xe2e8f0, s: 'oct', p: ['horns', 'wings', 'crown', 'halo', 'orbit'] }
+    };
+
+    PETS.yobaz_baba = { n: 'Yobaz Baba', r: 'ultra', b: 20.0, a: ['income', 25], c: 0x2a0a12, s: 'sph', p: ['santa'] };
+
+    // Tüccar Golem: Yalnızca 3. ve 4. Adadaki petlerin Gökkuşağı versiyonları (10.20 - 30.78 Krom)
+    const GOLEM_OFFERS = [
+      { id: 'buzul_tilki',     island: '3. Ada · Buzul',         price: 6.63, oldPrice: 10.20 },
+      { id: 'ayaz_geyigi',     island: '3. Ada · Buzul',         price: 12.09, oldPrice: 18.60 },
+      { id: 'bulut_pegazus',   island: '4. Ada · Yıldız Bulutu', price: 14.89, oldPrice: 22.90 },
+      { id: 'galaksi_baykusu', island: '4. Ada · Yıldız Bulutu', price: 20.01, oldPrice: 30.78 }
+    ];
+
+    // Z Miner: her seviye için satın alma bedeli ve 5 saniyelik gelir.
+    const Z_MINER_LEVELS = [
+      { cost: 0, gain: 0 }, { cost: 500, gain: 1 },
+      { cost: 2500, gain: 3 }, { cost: 12000, gain: 8 },
+      { cost: 50000, gain: 20 }, { cost: 200000, gain: 50 }
+    ];
+    const EGGS = {
+      sirad:    { n: 'Sıradan Yumurta',    p: 15,     c: 0x94a3b8, o: { slime: 38, kedi: 34, tavsan: 25, tilki: 3 } },
+      nadir:    { n: 'Nadir Yumurta',      p: 80,     c: 0x38bdf8, o: { tilki: 30, kurt: 28, robot: 18, anka: 14, kristal: 10 } },
+      kozmik:   { n: 'Kozmik Yumurta',     p: 350,    c: 0xd946ef, o: { kristal: 25, ejder: 25, aslan: 20, ahtapot: 15, phoenix: 10, ruh: 5 } },
+      cehennem: { n: 'Cehennem Yumurtası', p: 600,    c: 0xef4444, o: { lav_golem: 55, cehennem_tazisi: 32, ifrit_krali: 13 } },
+      buzul:    { n: 'Buzul Yumurtası',    p: 2250,   c: 0x5b7a94, o: { buzul_tilki: 75, ayaz_geyigi: 25 } },
+      yildiz:   { n: 'Yıldız Yumurtası',   p: 15000,  c: 0xa855f7, o: { bulut_pegazus: 89, galaksi_baykusu: 11 } },
+      krom:     { n: 'Krom Yumurtası',     p: 120000, c: 0xcbd5e1, o: { obsidyen_kurdu: 82, krom_ejderi: 18 } }
+    };
+
+    const SHOP_EGGS = ['sirad', 'nadir', 'kozmik'];
+
+    const CR_COLORS = [0x67e8f9, 0x60a5fa, 0xc084fc, 0xffffff];
+    const HELL_CR_COLORS = [0xef4444, 0xf97316, 0xfb923c, 0xfacc15];
+    const ICE_CR_COLORS = [0xb8cde0, 0x7e8fb8, 0x5b7a94, 0xe09132];
+    const STAR_CR_COLORS = [0xfef08a, 0xc084fc, 0x818cf8, 0xfde047];
+    const VOID_CR_COLORS = [0x94a3b8, 0x38bdf8, 0x6366f1, 0xe2e8f0];
+
+    const SLOT_COST = { 3: 100, 4: 300, 5: 800, 6: 2500, 7: 10000 };
+
+    const QUESTS = [
+      { id: 'collect10', t: '10 Kristal Topla',     g: 10, r: 15,  p: () => S.collected },
+      { id: 'equip',     t: 'Bir Pet Tak',          g: 1,  r: 20,  p: () => S.q.equip },
+      { id: 'egg',       t: 'Bir Yumurta Aç',       g: 1,  r: 25,  p: () => S.eggs },
+      { id: 'gold',      t: 'Altın Pet Üret',       g: 1,  r: 60,  p: () => S.q.gold },
+      { id: 'openIce',   t: "Buzul Adası'nı Aç",    g: 1,  r: 180, p: () => (S.iceUnlocked || S.q.openIce ? 1 : 0) },
+      { id: 'openStar',  t: "Yıldız Adası'nı Aç",   g: 1,  r: 800, p: () => (S.starUnlocked || S.q.openStar ? 1 : 0) },
+      { id: 'rainbow',   t: 'Gökkuşağı Pet Üret',   g: 1,  r: 450, p: () => S.q.rainbow }
+    ];
+
+    // ===== 4. KAYIT SİSTEMİ (v0.9.3.2 MİGRASYON DAHİL) =====
+    const DEF = () => ({
+      name: '',
+      z: 0,
+      krom: 0,
+      kromShards: 0,
+        zMinerLevel: 0,
+        zMinerBank: 0,
+      inv: [],
+      eq: [],
+      slots: 3,
+      collected: 0,
+      eggs: 0,
+      hellUnlocked: false,
+      iceUnlocked: false,
+      starUnlocked: false,
+      voidUnlocked: false,
+      starterPackBought: false, xmasPackBought: false, orders: [], drafts: {}, lastOrderSeq: 0,
+      rebirths: 0,
+      index: {},
+      streak: 0,
+      lastDailyDate: '',
+      q: { equip: 0, gold: 0, rainbow: 0, openIce: 0, openStar: 0 },
+      claimed: [],
+      daily: '',
+      snd: true,
+      sort: 'mult'
+    });
+
+    function getTier(it) {
+      if (!it) return 'normal';
+      if (it.tier === 'rainbow' || it.rainbow) return 'rainbow';
+      if (it.tier === 'gold' || it.gold) return 'gold';
+      return 'normal';
+    }
+
+    function tierAddFactor(t) {
+      return TIER_ADD_FACTOR[t] || 1;
+    }
+
+    function recordIndex(petId, tier) {
+      if (!S.index || typeof S.index !== 'object') S.index = {};
+      if (!S.index[petId]) S.index[petId] = { normal: false, gold: false, rainbow: false };
+      S.index[petId][tier] = true;
+    }
+
+    function isInIndex(petId) {
+      const rec = (S.index || {})[petId];
+      return !!(rec && (rec.normal || rec.gold || rec.rainbow));
+    }
+
+    function load() {
+      let r = {};
+      try { r = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+      const d = DEF();
+      const s = { ...d, ...r, q: { ...d.q, ...r.q }, index: r.index || {}, drafts: r.drafts || {} };
+      ['inv', 'eq', 'orders', 'claimed'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+      s.inv = s.inv.filter(i => i && PETS[i.id]);
+        s.zMinerLevel = Number.isInteger(+s.zMinerLevel) ? Math.max(0, Math.min(5, +s.zMinerLevel)) : 0;
+        s.zMinerBank = Number.isFinite(+s.zMinerBank) ? Math.max(0, +s.zMinerBank) : 0;
+      const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      s.playerId = s.playerId || 'PK-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => abc[b % 32]).join('');
+      return s;
+    }
+
+    let S = load();
+
+    function save() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(S));
+      } catch (e) {}
+    }
+
+    // ===== 5. YARDIMCI FONKSİYONLAR VE EKONOMİ HESAPLARI =====
+    const fmtZ = n => {
+      const r = Math.round(n * 10) / 10;
+      return Number.isInteger(r)
+        ? r.toLocaleString('tr-TR')
+        : r.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    };
+
+    const fmtKrom = n => Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function fmtShort(n) {
+      const num = Number(n) || 0;
+      const abs = Math.abs(num);
+      const sign = num < 0 ? '-' : '';
+      if (abs >= 1e9) return sign + (abs / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+      if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (abs >= 1e3) return sign + (abs / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+      return fmtZ(num);
+    }
+
+    const today = () => new Date().toDateString();
+    const yesterday = () => {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return d.toDateString();
+    };
+    const nid = () => Math.random().toString(36).slice(2, 10);
+    const hex = c => '#' + c.toString(16).padStart(6, '0');
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    const petFlatBonus = i => Number((PETS[i.id].b * 0.5 * tierAddFactor(getTier(i))).toFixed(2));
+    const eqI = () => S.eq.map(u => S.inv.find(i => i.uid === u)).filter(Boolean);
+    const bonus = t => eqI().reduce((s, i) => {
+      const a = PETS[i.id].a;
+      return a[0] === t ? s + a[1] * tierAddFactor(getTier(i)) : s;
+    }, 0);
+
+    function petBaseValue(i) {
+      const d = PETS[i.id];
+      const rarVal = RAR_BASE_VALUE[d.r] || 10;
+      const tierFac = TIER_SELL_FACTOR[getTier(i)] || 1;
+      return Math.round(rarVal * tierFac);
+    }
+    const petSellValue = i => Math.floor(petBaseValue(i) * 0.7);
+
+    const uniqueIndexCount = () => Object.keys(S.index || {}).filter(k => PETS[k]).length;
+    const indexBonusFlat = () => INDEX_MILESTONES.filter(m => uniqueIndexCount() >= m).length * 0.25;
+    const rebirthBonusFlat = () => (S.rebirths || 0) * 0.5;
+    const rebirthCost = () => Math.round(50000 * Math.pow(2.5, S.rebirths || 0));
+
+    function currentIsland() {
+      const x = P.position.x;
+      if (x < -46) return 'ice';
+      if (x > 185) return 'void';
+      if (x > 115) return 'star';
+      if (x > 46 || (x > 43 && P.position.z < -BRIDGE_HALF_Z)) return 'hell';
+      return 'main';
+    }
+
+    const ISLAND_LABEL = {
+      main: '🏝️ Ana Ada (+0 Z)',
+      hell: '🔥 Cehennem Adası (+0.5 Z)',
+      ice:  '❄️ Buzul Adası (+1 Z)',
+      star: '✨ Yıldız Bulutu (+2 Z)',
+      void: '⬛ Krom Boşluğu (+3.5 Z)'
+    };
+
+    const crystalGain = (islandKey = null) => {
+      const petSum = eqI().reduce((s, i) => s + petFlatBonus(i), 0);
+      const islAdd = islandKey ? (ISLAND_BONUS[islandKey] || 0) : (ISLAND_BONUS[currentIsland()] || 0);
+      const fevMult = (feverTimer > 0 ? FEVER_MULT : 1) * (eqI().some(i => i.id === 'yobaz_baba') ? XMAS_MULT : 1);
+      return (1 + petSum + islAdd + rebirthBonusFlat() + indexBonusFlat()) * fevMult;
+    };
+
+    const fmtAb = (a, tier) => {
+      const m = typeof tier === 'string' ? tierAddFactor(tier) : (tier ? TIER_ADD_FACTOR.gold : 1);
+      const v = a[1] * m;
+      if (a[0] === 'income') return `+${fmtZ(v)} Z / ${INCOME_INTERVAL} sn`;
+      if (a[0] === 'magnet') return `+${Number(v.toFixed(1))} menzil`;
+      return `+%${Math.round(v * 100)}`;
+    };
+
+    function pickW(o) {
+      const e = Object.entries(o);
+      let r = Math.random() * e.reduce((s, x) => s + x[1], 0);
+      for (const [k, w] of e) {
+        r -= w;
+        if (r < 0) return k;
+      }
+      return e[0][0];
+    }
+
+    function renderOddsHtml(eggObj) {
+      return `<div class="odds-list">${Object.entries(eggObj.o).map(([pid, w]) => {
+        const pd = PETS[pid];
+        const rc = RAR[pd.r][1];
+        const got = isInIndex(pid);
+        return `<span class="odd-pill" style="--oc:${rc}">${pd.n} <b>%${w}</b>${got ? ' <span class="odd-check">✓</span>' : ''}</span>`;
+      }).join('')}</div>`;
+    }
+
+    // ===== 6. SES EFEKTLERİ (Web Audio API) =====
+    let AC = null;
+
+    function tone(fr, d = .12, type = 'sine', v = .1, to) {
+      if (S.snd === false) return;
+      try {
+        AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+        const t = AC.currentTime;
+        const o = AC.createOscillator();
+        const g = AC.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(fr, t);
+        if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+        g.gain.setValueAtTime(v, t);
+        g.gain.exponentialRampToValueAtTime(.001, t + d);
+        o.connect(g).connect(AC.destination);
+        o.start(t);
+        o.stop(t + d);
+      } catch (e) {}
+    }
+
+    const SFX = {
+      collect: () => tone(880, .11, 'sine', .08, 1320),
+      krom: () => {
+        tone(1174, .12, 'triangle', .1);
+        setTimeout(() => tone(1568, .22, 'sine', .12, 1760), 90);
+      },
+      boss: () => {
+        tone(523, .12, 'triangle', .1);
+        setTimeout(() => tone(1046, .2, 'sine', .12, 1568), 80);
+      },
+      fever: () => [440, 554, 659, 880, 1108].forEach((x, i) => setTimeout(() => tone(x, .14, 'triangle', .09), i * 65)),
+      jump: () => tone(340, .1, 'triangle', .06, 520),
+      buy: () => {
+        tone(523, .1, 'triangle', .1);
+        setTimeout(() => tone(784, .16, 'triangle', .1), 90);
+      },
+      crack: () => tone(180, .45, 'sawtooth', .07, 50),
+      level: () => [523, 659, 784, 1046].forEach((x, i) => setTimeout(() => tone(x, .16, 'triangle', .09), i * 85)),
+      err: () => tone(160, .22, 'square', .05)
+    };
+
+    // ===== 7. 3D SAHNE KURULUMU (OPTİMİZE) =====
+    const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+    const scene = new THREE.Scene();
+    scene.background = _bgColors.main.clone();
+    scene.fog = new THREE.Fog(0x140b33, 55, 220);
+
+    const cam = new THREE.PerspectiveCamera(60, 1, .1, 420);
+    scene.add(new THREE.HemisphereLight(0xc4b5fd, 0x1e1b4b, 1.1));
+    const sun = new THREE.DirectionalLight(0xffffff, .8);
+    sun.position.set(25, 35, 18);
+    scene.add(sun);
+
+    const hellLight = new THREE.PointLight(0xff4500, 1.3, 60);
+    hellLight.position.set(HX, 12, 0);
+    scene.add(hellLight);
+
+    const iceLight = new THREE.PointLight(0x7e8fb8, 0.85, 55);
+    iceLight.position.set(IX, 12, 0);
+    scene.add(iceLight);
+
+    const starLight = new THREE.PointLight(0xfde047, 1.3, 55);
+    starLight.position.set(SX, 12, 0);
+    scene.add(starLight);
+
+    const voidLight = new THREE.PointLight(0x94a3b8, 1.4, 60);
+    voidLight.position.set(VX, 14, 0);
+    scene.add(voidLight);
+
+    function resize() {
+      const w = innerWidth;
+      const h = innerHeight;
+      R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+      R.setSize(w, h, false);
+      cam.aspect = w / h;
+      cam.updateProjectionMatrix();
+    }
+    addEventListener('resize', resize);
+    if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+    resize();
+
+    const mat = (c, e = 0, ei = 0, rough = .55) => new THREE.MeshStandardMaterial({
+      color: c, emissive: e, emissiveIntensity: ei, roughness: rough
+    });
+
+    function part(par, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      o.rotation.set(rx, ry, rz);
+      par.add(o);
+      return o;
+    }
+
+    function dispose(o) {
+      o.traverse(c => {
+        if (c.geometry && !c.geometry.userData.shared) c.geometry.dispose();
+        if (c.material) c.material.dispose();
+      });
+    }
+
+    function makeLabel(text, strokeColor = '#2dd4bf', bg = 'rgba(20,11,51,.9)', width = 5.4, height = 1.2) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 112;
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, c.width, c.height);
+      g.beginPath();
+      if (g.roundRect) g.roundRect(10, 10, 492, 92, 40);
+      else g.rect(10, 10, 492, 92);
+      g.fillStyle = bg;
+      g.fill();
+      g.lineWidth = 6;
+      g.strokeStyle = strokeColor;
+      g.stroke();
+      g.fillStyle = '#fff';
+      g.font = '700 38px Fredoka,sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 256, 56);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(width, height, 1);
+      return sp;
+    }
+
+    // ===== 8. DÜNYA: ADALAR, KÖPRÜLER VE MAKİNELER =====
+    // --- Ana Ada (x: 0, z: 0) ---
+    const ground = new THREE.Mesh(new THREE.CylinderGeometry(ISL, ISL + 1.5, 2, 48), mat(0x3b1d6e));
+    ground.position.y = -1;
+    scene.add(ground);
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(ISL - .4, .14, 8, 64), mat(0x2dd4bf, 0x2dd4bf, 1.1));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = .03;
+    scene.add(ring);
+
+    const tower = new THREE.Mesh(new THREE.OctahedronGeometry(1.4), mat(0x7c3aed, 0xa855f7, .65));
+    tower.scale.y = 1.6;
+    tower.position.set(0, 2.8, 12);
+    scene.add(tower);
+
+    function addNormalTree(x, z) {
+      const tr = new THREE.Group();
+      tr.position.set(x, 0, z);
+      part(tr, new THREE.CylinderGeometry(.28, .38, 2.2, 8), mat(0x78350f), 0, 1.1, 0);
+      part(tr, new THREE.DodecahedronGeometry(1.35), mat(0x22c55e, 0x15803d, .15), 0, 2.9, 0);
+      part(tr, new THREE.DodecahedronGeometry(.9), mat(0x4ade80, 0x16a34a, .12), .6, 2.5, .3);
+      scene.add(tr);
+    }
+    [[-18, 6], [-16, 14], [17, 11], [15, -18], [-4, -20], [5, 20]].forEach(([x, z]) => addNormalTree(x, z));
+
+    // Market Alanı
+    const shopGroup = new THREE.Group();
+    shopGroup.position.set(ZONES.shop.x, 0, ZONES.shop.z);
+    scene.add(shopGroup);
+    part(shopGroup, new THREE.CylinderGeometry(ZONES.shop.r, ZONES.shop.r + .2, .16, 28), mat(0x0f766e, 0x2dd4bf, .65), 0, .06, 0);
+    const shopRing = part(shopGroup, new THREE.TorusGeometry(ZONES.shop.r, .12, 8, 40), mat(0x2dd4bf, 0x2dd4bf, 1.4), 0, .14, 0, Math.PI / 2);
+    part(shopGroup, new THREE.BoxGeometry(3.4, 1.1, 1.2), mat(0x78350f), 0, .6, -1.6);
+    part(shopGroup, new THREE.BoxGeometry(3.6, .2, 1.4), mat(0xf59e0b, 0xd97706, .25), 0, 1.2, -1.6);
+    for (const sx of [-1.5, 1.5]) part(shopGroup, new THREE.CylinderGeometry(.1, .1, 2.6, 8), mat(0xfde68a), sx, 2.3, -2.0);
+    part(shopGroup, new THREE.BoxGeometry(4.2, .45, 2.4), mat(0x0ea5e9, 0x0284c7, .3), 0, 3.6, -1.6, .18);
+    part(shopGroup, new THREE.SphereGeometry(.42, 12, 10), mat(0x38bdf8, 0x38bdf8, .6), -.9, 1.7, -1.6);
+    part(shopGroup, new THREE.SphereGeometry(.42, 12, 10), mat(0xd946ef, 0xd946ef, .6), 0, 1.7, -1.6);
+    part(shopGroup, new THREE.SphereGeometry(.42, 12, 10), mat(0xfacc15, 0xfacc15, .6), .9, 1.7, -1.6);
+    const shopLbl = makeLabel('🛒 MARKET', '#2dd4bf', 'rgba(15,23,42,.92)');
+    shopLbl.position.set(0, 4.9, -1.4);
+    shopGroup.add(shopLbl);
+
+    // Altın Pet Makinesi
+    const goldGroup = new THREE.Group();
+    goldGroup.position.set(ZONES.gold.x, 0, ZONES.gold.z);
+    scene.add(goldGroup);
+    part(goldGroup, new THREE.CylinderGeometry(ZONES.gold.r, ZONES.gold.r + .2, .16, 28), mat(0xa16207, 0xfacc15, .6), 0, .06, 0);
+    const goldRing = part(goldGroup, new THREE.TorusGeometry(ZONES.gold.r, .12, 8, 40), mat(0xfde047, 0xfacc15, 1.5), 0, .14, 0, Math.PI / 2);
+    part(goldGroup, new THREE.BoxGeometry(2.8, 3.2, 1.6), mat(0xca8a04, 0xfacc15, .35), 0, 1.7, -1.7);
+    part(goldGroup, new THREE.BoxGeometry(2.2, 1.4, .18), mat(0x0f172a, 0x38bdf8, .25), 0, 2.25, -.86);
+    const goldGem = part(goldGroup, new THREE.OctahedronGeometry(.65), mat(0xfde047, 0xfacc15, 1.2), 0, 4.1, -1.7);
+    for (const sx of [-1.2, 1.2]) part(goldGroup, new THREE.CylinderGeometry(.22, .22, 1.8, 10), mat(0xfef08a, 0xeab308, .5), sx, 1.1, -.95);
+    const goldLbl = makeLabel('✦ ALTIN PET MAKİNESİ', '#facc15', 'rgba(66,32,6,.92)', 6.4, 1.2);
+    goldLbl.position.set(0, 5.4, -1.4);
+    goldGroup.add(goldLbl);
+
+    // Gökkuşağı Pet Makinesi
+    const rainbowGroup = new THREE.Group();
+    rainbowGroup.position.set(ZONES.rainbow.x, 0, ZONES.rainbow.z);
+    scene.add(rainbowGroup);
+    const rainbowBaseMat = mat(0xffffff, 0xc084fc, .75);
+    part(rainbowGroup, new THREE.CylinderGeometry(ZONES.rainbow.r, ZONES.rainbow.r + .2, .16, 28), mat(0x312e81, 0x818cf8, .6), 0, .06, 0);
+    const rainbowRing = part(rainbowGroup, new THREE.TorusGeometry(ZONES.rainbow.r, .14, 8, 40), rainbowBaseMat, 0, .16, 0, Math.PI / 2);
+    const rainbowArchMat = mat(0xffffff, 0x38bdf8, .65);
+    part(rainbowGroup, new THREE.BoxGeometry(2.8, 3.0, 1.5), mat(0x1e1b4b, 0x6366f1, .45), 0, 1.6, -1.6);
+    part(rainbowGroup, new THREE.TorusGeometry(1.5, .24, 10, 28, Math.PI), rainbowArchMat, 0, 2.7, -1.5);
+    const rainbowGem = part(rainbowGroup, new THREE.OctahedronGeometry(.72), rainbowBaseMat, 0, 4.1, -1.5);
+    const rainbowLbl = makeLabel('🌈 GÖKKUŞAĞI MAKİNESİ', '#f472b6', 'rgba(30,10,55,.94)', 6.8, 1.2);
+    rainbowLbl.position.set(0, 5.5, -1.4);
+    rainbowGroup.add(rainbowLbl);
+
+    // Ana Ada pasif üretim istasyonu.
+      const minerGroup = new THREE.Group();
+      minerGroup.position.set(ZONES.miner.x, 0, ZONES.miner.z);
+      scene.add(minerGroup);
+      const minerMetal = mat(0x334155, 0x0f172a, .3, .25);
+      minerMetal.metalness = .8;
+      part(minerGroup, new THREE.CylinderGeometry(1.8, 2, .4, 24), minerMetal, 0, .2, 0);
+      part(minerGroup, new THREE.CylinderGeometry(.8, 1.2, 2, 10), minerMetal, 0, 1.35, 0);
+      const minerGlow = mat(0x2dd4bf, 0x2dd4bf, .5);
+      const minerRing = part(minerGroup, new THREE.TorusGeometry(1.15, .14, 8, 40), minerGlow, 0, 2.6, 0, Math.PI / 2);
+      const minerCore = part(minerGroup, new THREE.OctahedronGeometry(.75), minerGlow, 0, 2.8, 0);
+      const minerLabel = makeLabel('⛏ Z MINER', '#2dd4bf');
+      minerLabel.position.set(0, 4.6, 0);
+      minerGroup.add(minerLabel);
+      function updateMinerVisual() {
+        const level = S.zMinerLevel || 0;
+        minerGlow.emissiveIntensity = .5 + level * .4;
+        minerCore.scale.setScalar(1 + level * .12);
+        minerRing.scale.setScalar(1 + level * .07);
+      }
+      updateMinerVisual();
+      // --- Köprüler ve Kapılar ---
+    function makeBridge(minX, maxX, deckColor, railColor, railEmissive, postColor, orbColor, eInt = .3) {
+      const len = maxX - minX;
+      const cx = (minX + maxX) / 2;
+      const g = new THREE.Group();
+      scene.add(g);
+      part(g, new THREE.BoxGeometry(len, .8, BRIDGE_HALF_Z * 2), mat(deckColor, railEmissive, .08, .75), cx, -.4, 0);
+      for (const sz of [-BRIDGE_HALF_Z + .25, BRIDGE_HALF_Z - .25]) {
+        part(g, new THREE.BoxGeometry(len, .55, .35), mat(railColor, railEmissive, eInt, .7), cx, .35, sz);
+        for (let bx = minX + 2; bx <= maxX - 2; bx += 5) {
+          part(g, new THREE.BoxGeometry(.4, 1.5, .4), mat(postColor), bx, .75, sz);
+          part(g, new THREE.SphereGeometry(.22, 8, 6), mat(orbColor, orbColor, 1.0), bx, 1.6, sz);
+        }
+      }
+      return g;
+    }
+
+    makeBridge(H_BRIDGE_MIN, H_BRIDGE_MAX, 0x475569, 0x7c2d12, 0xea580c, 0x1f2937, 0xf97316);
+    const gateGroup = new THREE.Group();
+    gateGroup.position.set(H_BRIDGE_MIN + 1.8, 0, 0);
+    scene.add(gateGroup);
+    part(gateGroup, new THREE.BoxGeometry(.45, 3.6, BRIDGE_HALF_Z * 2 - .4), mat(0xef4444, 0xdc2626, .9), 0, 1.8, 0);
+    const gateLbl = makeLabel('🔥 CEHENNEM · 1K Z', '#fb923c', 'rgba(69,10,10,.94)', 6.2, 1.2);
+    gateLbl.position.set(0, 4.4, 0);
+    gateGroup.add(gateLbl);
+
+    makeBridge(I_BRIDGE_MIN, I_BRIDGE_MAX, 0x466178, 0x3d4f5f, 0x5b7a94, 0x2c3e4f, 0xe09132, .12);
+    const iceGateGroup = new THREE.Group();
+    iceGateGroup.position.set(I_BRIDGE_MAX - 1.8, 0, 0);
+    scene.add(iceGateGroup);
+    part(iceGateGroup, new THREE.BoxGeometry(.45, 3.6, BRIDGE_HALF_Z * 2 - .4), mat(0x5b7a94, 0x7e8fb8, .55), 0, 1.8, 0);
+    const iceGateLbl = makeLabel('❄️ BUZUL · 5K Z', '#b8cde0', 'rgba(22,42,61,.95)', 6.2, 1.2);
+    iceGateLbl.position.set(0, 4.4, 0);
+    iceGateGroup.add(iceGateLbl);
+
+    makeBridge(S_BRIDGE_MIN, S_BRIDGE_MAX, 0x312e81, 0xfacc15, 0xa855f7, 0x1e1b4b, 0xfde047);
+    const starGateGroup = new THREE.Group();
+    starGateGroup.position.set(S_BRIDGE_MIN + 1.8, 0, 0);
+    scene.add(starGateGroup);
+    part(starGateGroup, new THREE.BoxGeometry(.45, 3.6, BRIDGE_HALF_Z * 2 - .4), mat(0xa855f7, 0xfacc15, .95), 0, 1.8, 0);
+    const starGateLbl = makeLabel('✨ YILDIZ · 25K Z', '#fde047', 'rgba(27,16,56,.94)', 6.4, 1.2);
+    starGateLbl.position.set(0, 4.4, 0);
+    starGateGroup.add(starGateLbl);
+
+    makeBridge(V_BRIDGE_MIN, V_BRIDGE_MAX, 0x1e293b, 0x475569, 0x94a3b8, 0x0f172a, 0xe2e8f0, .4);
+    const voidGateGroup = new THREE.Group();
+    voidGateGroup.position.set(V_BRIDGE_MIN + 1.8, 0, 0);
+    scene.add(voidGateGroup);
+    part(voidGateGroup, new THREE.BoxGeometry(.45, 3.6, BRIDGE_HALF_Z * 2 - .4), mat(0x94a3b8, 0x38bdf8, .7), 0, 1.8, 0);
+    const voidGateLbl = makeLabel('⬛ KROM BOŞLUĞU · 150K Z', '#e2e8f0', 'rgba(11,15,30,.95)', 7.0, 1.25);
+    voidGateLbl.position.set(0, 4.4, 0);
+    voidGateGroup.add(voidGateLbl);
+
+    function updateGateVisual() {
+      gateGroup.visible = !S.hellUnlocked;
+      iceGateGroup.visible = !S.iceUnlocked;
+      starGateGroup.visible = !S.starUnlocked;
+      voidGateGroup.visible = !S.voidUnlocked;
+    }
+    updateGateVisual();
+
+    // --- 2. Ada: Cehennem Adası ---
+    const hellGroup = new THREE.Group();
+    hellGroup.position.set(HX, 0, 0);
+    scene.add(hellGroup);
+
+    part(hellGroup, new THREE.CylinderGeometry(HISL, HISL + 1.8, 2, 48), mat(0x271212), 0, -1, 0);
+    part(hellGroup, new THREE.TorusGeometry(HISL - .4, .28, 8, 64), mat(0xef4444, 0xf97316, 1.8), 0, .05, 0, Math.PI / 2);
+    part(hellGroup, new THREE.TorusGeometry(11, .35, 8, 48), mat(0xdc2626, 0xff4500, 1.5), 0, .02, 0, Math.PI / 2);
+
+    part(hellGroup, new THREE.CylinderGeometry(HELL_WEST_RADIUS, HELL_WEST_RADIUS + 1.1, 2, 32), mat(0x2f1515, 0x450a0a, .15), HELL_WEST_LOCAL_X, -1, HELL_WEST_LOCAL_Z);
+    part(hellGroup, new THREE.TorusGeometry(HELL_WEST_RADIUS - .3, .22, 8, 36), mat(0x94a3b8, 0xcbd5e1, .9), HELL_WEST_LOCAL_X, .06, HELL_WEST_LOCAL_Z, Math.PI / 2);
+
+    const hellTitle = makeLabel('🔥 CEHENNEM ADASI · +0.5 Z', '#f97316', 'rgba(69,10,10,.92)', 6.9, 1.3);
+    hellTitle.position.set(-HISL + 4, 6.2, 0);
+    hellGroup.add(hellTitle);
+
+    function addHellTree(lx, lz, sc = 1) {
+      const tr = new THREE.Group();
+      tr.position.set(lx, 0, lz);
+      tr.scale.setScalar(sc);
+      part(tr, new THREE.CylinderGeometry(.26, .42, 2.7, 7), mat(0x1c1917), 0, 1.35, 0, .06, 0, -.05);
+      part(tr, new THREE.ConeGeometry(1.5, 2.1, 6), mat(0x991b1b, 0xdc2626, .55), 0, 3.0, 0);
+      part(tr, new THREE.ConeGeometry(1.1, 1.7, 6), mat(0xdc2626, 0xf97316, .65), 0, 4.1, 0);
+      part(tr, new THREE.OctahedronGeometry(.28), mat(0xfacc15, 0xff4500, 1.4), .65, 2.6, .35);
+      hellGroup.add(tr);
+    }
+    [[-12, 13, 1.1], [10, 15, 1.25], [16, -2, 1.0], [14, -13, 1.15], [3, 18, .95], [18, 9, 1.1]].forEach(([x, z, s]) => addHellTree(x, z, s));
+
+    const hellEggGroup = new THREE.Group();
+    hellEggGroup.position.set(0, 0, ZONES.hellEgg.z);
+    hellGroup.add(hellEggGroup);
+    part(hellEggGroup, new THREE.CylinderGeometry(ZONES.hellEgg.r, ZONES.hellEgg.r + .25, .18, 28), mat(0x450a0a, 0xdc2626, .8), 0, .06, 0);
+    const hellEggRing = part(hellEggGroup, new THREE.TorusGeometry(ZONES.hellEgg.r, .14, 8, 40), mat(0xf97316, 0xef4444, 1.8), 0, .15, 0, Math.PI / 2);
+    part(hellEggGroup, new THREE.CylinderGeometry(1.2, 1.5, 1.1, 8), mat(0x1f1111), 0, .55, -1.6);
+    const displayHellEgg = part(hellEggGroup, new THREE.SphereGeometry(.95, 18, 14), mat(0xef4444, 0xf97316, 1.1), 0, 2.0, -1.6);
+    displayHellEgg.scale.set(1, 1.28, 1);
+    const hellEggLbl = makeLabel('🔥 CEHENNEM YUMURTASI · 600 Z', '#fb923c', 'rgba(69,10,10,.94)', 7.2, 1.25);
+    hellEggLbl.position.set(0, 4.3, -1.6);
+    hellEggGroup.add(hellEggLbl);
+
+    // Tüccar Golem
+    const golemZoneGroup = new THREE.Group();
+    golemZoneGroup.position.set(GOLEM_WORLD_X - HX, 0, GOLEM_WORLD_Z);
+    hellGroup.add(golemZoneGroup);
+    part(golemZoneGroup, new THREE.CylinderGeometry(ZONES.golem.r, ZONES.golem.r + .25, .16, 28), mat(0x1e293b, 0x94a3b8, .45), 0, .06, 0);
+    const golemRing = part(golemZoneGroup, new THREE.TorusGeometry(ZONES.golem.r, .13, 8, 40), mat(0xe2e8f0, 0x94a3b8, 1.3), 0, .16, 0, Math.PI / 2);
+
+    const golemMesh = new THREE.Group();
+    golemMesh.position.set(-1.3, 0, 0);
+    golemMesh.rotation.y = Math.PI / 2;
+    golemZoneGroup.add(golemMesh);
+
+    const gRock = mat(0x334155, 0x0f172a, .15, .85);
+    const gDark = mat(0x1e293b, 0x000000, 0, .9);
+    const gGlow = mat(0xe2e8f0, 0xcbd5e1, 1.4, .3);
+    const gGold = mat(0xfacc15, 0xf59e0b, .6, .4);
+
+    for (const s of [-1, 1]) {
+      part(golemMesh, new THREE.BoxGeometry(.85, 1.3, .95), gDark, s * .65, .65, 0);
+      part(golemMesh, new THREE.BoxGeometry(1.15, 1.0, 1.15), gRock, s * 1.45, 2.75, 0);
+      part(golemMesh, new THREE.BoxGeometry(.75, 1.9, .8), gDark, s * 1.55, 1.55, .15, -.15);
+    }
+    part(golemMesh, new THREE.BoxGeometry(2.2, 2.2, 1.45), gRock, 0, 2.3, 0);
+    part(golemMesh, new THREE.BoxGeometry(1.3, .55, .2), gGlow, 0, 2.55, .72);
+    part(golemMesh, new THREE.BoxGeometry(1.25, 1.15, 1.2), gDark, 0, 3.85, .05);
+    for (const s of [-1, 1]) {
+      part(golemMesh, new THREE.BoxGeometry(.28, .18, .12), gGlow, s * .3, 3.92, .64);
+    }
+    part(golemMesh, new THREE.BoxGeometry(2.3, .3, 1.55), gGold, 0, 1.45, 0);
+    const golemKromOrb = part(golemMesh, new THREE.OctahedronGeometry(.52), gGlow, 0, 5.15, .1);
+    golemKromOrb.scale.set(.85, 1.3, .85);
+
+    const golemLbl = makeLabel('🗿 TÜCCAR GOLEM · KROM', '#e2e8f0', 'rgba(15,23,42,.95)', 6.8, 1.25);
+    golemLbl.position.set(-1.3, 6.4, 0);
+    golemZoneGroup.add(golemLbl);
+
+    // --- 3. Ada: Buzul Adası ---
+    const iceGroup = new THREE.Group();
+    iceGroup.position.set(IX, 0, 0);
+    scene.add(iceGroup);
+
+    part(iceGroup, new THREE.CylinderGeometry(IISL, IISL + 1.8, 2, 48), mat(0x5b7a94, 0x000000, 0, .88), 0, -1, 0);
+    part(iceGroup, new THREE.CylinderGeometry(15.5, 16, .08, 36), mat(0x466178, 0x000000, 0, .9), 0, .01, 0);
+    part(iceGroup, new THREE.TorusGeometry(IISL - .4, .28, 8, 64), mat(0x466178, 0x7e8fb8, .35, .8), 0, .05, 0, Math.PI / 2);
+
+    [[-7, 6, 4.2], [9, 8, 3.6], [-11, -5, 3.4], [10, -7, 4.0], [0, 14, 4.5], [15, 2, 3.0], [-4, -15, 3.8]].forEach(([sx, sz, sr]) => {
+      part(iceGroup, new THREE.CylinderGeometry(sr, sr + .35, .09, 14), mat(0xb8cde0, 0x000000, 0, .92), sx, .025, sz);
+    });
+    for (let pz = -1; pz >= -8; pz -= 2.2) {
+      part(iceGroup, new THREE.BoxGeometry(2.6, .08, 1.3), mat(0x3d4f5f, 0x000000, 0, .92), 0, .04, pz);
+    }
+
+    const iceTitle = makeLabel('❄️ BUZUL ADASI · +1 Z', '#b8cde0', 'rgba(22,42,61,.95)', 6.6, 1.3);
+    iceTitle.position.set(IISL - 4, 6.2, 0);
+    iceGroup.add(iceTitle);
+
+    function addIcePine(lx, lz, sc = 1) {
+      const tr = new THREE.Group();
+      tr.position.set(lx, 0, lz);
+      tr.scale.setScalar(sc);
+      part(tr, new THREE.CylinderGeometry(.24, .38, 2.4, 7), mat(0x3d4f5f, 0, 0, .9), 0, 1.2, 0);
+      part(tr, new THREE.ConeGeometry(1.5, 2.1, 7), mat(0x2c5e5b, 0, 0, .85), 0, 2.8, 0);
+      part(tr, new THREE.ConeGeometry(1.12, 1.85, 7), mat(0x2c5e5b, 0, 0, .85), 0, 4.0, 0);
+      part(tr, new THREE.ConeGeometry(.72, 1.1, 7), mat(0xb8cde0, 0, 0, .9), 0, 4.75, 0);
+      iceGroup.add(tr);
+    }
+
+    function addIceRockCluster(lx, lz, sc = 1) {
+      const rg = new THREE.Group();
+      rg.position.set(lx, 0, lz);
+      rg.scale.setScalar(sc);
+      part(rg, new THREE.DodecahedronGeometry(1.1), mat(0x3d4f5f, 0, 0, .92), 0, .6, 0);
+      part(rg, new THREE.OctahedronGeometry(.85), mat(0x7e8fb8, 0x7e8fb8, .25, .65), .95, .95, .35, .2, .4, -.15);
+      part(rg, new THREE.DodecahedronGeometry(.65), mat(0xb8cde0, 0, 0, .9), -.7, .42, .55);
+      iceGroup.add(rg);
+    }
+
+    function addIceCrystalSpire(lx, lz, sc = 1) {
+      const cg = new THREE.Group();
+      cg.position.set(lx, 0, lz);
+      cg.scale.setScalar(sc);
+      part(cg, new THREE.CylinderGeometry(.18, .62, 3.2, 6), mat(0x7e8fb8, 0x5b7a94, .28, .55), 0, 1.6, 0, .08, .2, -.06);
+      part(cg, new THREE.CylinderGeometry(.12, .42, 2.1, 6), mat(0x5b7a94, 0x7e8fb8, .2, .6), .58, 1.05, .3, -.12, 0, .2);
+      iceGroup.add(cg);
+    }
+
+    function addWarmLantern(lx, lz, withLight = false) {
+      const lg = new THREE.Group();
+      lg.position.set(lx, 0, lz);
+      part(lg, new THREE.CylinderGeometry(.1, .14, 2.4, 8), mat(0x3d4f5f, 0, 0, .88), 0, 1.2, 0);
+      part(lg, new THREE.BoxGeometry(.55, .1, .55), mat(0x3d4f5f, 0, 0, .88), 0, 2.42, 0);
+      part(lg, new THREE.BoxGeometry(.38, .48, .38), mat(0xe09132, 0xe09132, 1.15, .4), 0, 2.12, 0);
+      if (withLight) {
+        const pl = new THREE.PointLight(0xe09132, 1.2, 16);
+        pl.position.set(0, 2.2, 0);
+        lg.add(pl);
+      }
+      iceGroup.add(lg);
+    }
+
+    [[-12, 12, 1.1], [10, 14, 1.2], [-16, -2, 1.05], [-13, -13, 1.1], [13, -13, 1.0], [2, 18, 1.05]].forEach(([x, z, s]) => addIcePine(x, z, s));
+    [[-17, 9, 1.05], [14, 6, 1.0], [6, -17, 1.1], [-8, 16, .95]].forEach(([x, z, s]) => addIceRockCluster(x, z, s));
+    [[16, -3, 1.0], [-15, -9, .95], [11, -15, .85]].forEach(([x, z, s]) => addIceCrystalSpire(x, z, s));
+    addWarmLantern(4.5, -2.5, true);
+    addWarmLantern(-4.5, -2.5, false);
+    addWarmLantern(4.5, -8.5, true);
+    addWarmLantern(-4.5, -8.5, false);
+    addWarmLantern(12, 0, false);
+
+    const iceEggGroup = new THREE.Group();
+    iceEggGroup.position.set(0, 0, ZONES.iceEgg.z);
+    iceGroup.add(iceEggGroup);
+    part(iceEggGroup, new THREE.CylinderGeometry(ZONES.iceEgg.r, ZONES.iceEgg.r + .25, .18, 28), mat(0x3d4f5f, 0x5b7a94, .35, .85), 0, .06, 0);
+    const iceEggRing = part(iceEggGroup, new THREE.TorusGeometry(ZONES.iceEgg.r, .14, 8, 40), mat(0xe09132, 0xe09132, .85, .5), 0, .15, 0, Math.PI / 2);
+    part(iceEggGroup, new THREE.CylinderGeometry(1.2, 1.5, 1.1, 8), mat(0x3d4f5f, 0, 0, .88), 0, .55, -1.6);
+    const displayIceEgg = part(iceEggGroup, new THREE.SphereGeometry(.95, 18, 14), mat(0x7e8fb8, 0x5b7a94, .65, .45), 0, 2.0, -1.6);
+    displayIceEgg.scale.set(1, 1.28, 1);
+    const iceEggLbl = makeLabel('❄️ BUZUL YUMURTASI · 2.25K Z', '#e09132', 'rgba(22,42,61,.95)', 7.6, 1.25);
+    iceEggLbl.position.set(0, 4.3, -1.6);
+    iceEggGroup.add(iceEggLbl);
+
+    // --- 4. Ada: Yıldız Bulutu Adası ---
+    const starGroup = new THREE.Group();
+    starGroup.position.set(SX, 0, 0);
+    scene.add(starGroup);
+
+    part(starGroup, new THREE.CylinderGeometry(SISL, SISL + 1.8, 2, 48), mat(0x2e1065, 0x4c1d95, .28), 0, -1, 0);
+    part(starGroup, new THREE.TorusGeometry(SISL - .4, .28, 8, 64), mat(0xfde047, 0xfacc15, 1.7), 0, .05, 0, Math.PI / 2);
+    part(starGroup, new THREE.TorusGeometry(11, .32, 8, 48), mat(0xc084fc, 0xfacc15, 1.3), 0, .02, 0, Math.PI / 2);
+
+    const starTitle = makeLabel('✨ YILDIZ BULUTU · +2 Z', '#fde047', 'rgba(27,16,56,.92)', 6.8, 1.3);
+    starTitle.position.set(-SISL + 4, 6.2, 0);
+    starGroup.add(starTitle);
+
+    const starPillars = [];
+    function addStarPillar(lx, lz, h = 4.2) {
+      const plg = new THREE.Group();
+      plg.position.set(lx, 0, lz);
+      part(plg, new THREE.CylinderGeometry(.42, .56, h, 8), mat(0x1e1b4b, 0x6d28d9, .4), 0, h / 2, 0);
+      part(plg, new THREE.TorusGeometry(.72, .08, 8, 18), mat(0xfacc15, 0xfde047, 1.3), 0, h * .65, 0, Math.PI / 2);
+      const orb = part(plg, new THREE.OctahedronGeometry(.5), mat(0xfef08a, 0xfacc15, 1.6), 0, h + .9, 0);
+      starPillars.push({ orb, ph: Math.random() * 6, base: h + .9 });
+      starGroup.add(plg);
+    }
+    [[-13, 12, 3.8], [11, 14, 4.6], [16, -3, 4.0], [13, -13, 4.4], [-13, -13, 3.9], [2, 18, 4.8], [17, 9, 4.2]].forEach(([x, z, h]) => addStarPillar(x, z, h));
+
+    const starEggGroup = new THREE.Group();
+    starEggGroup.position.set(0, 0, ZONES.starEgg.z);
+    starGroup.add(starEggGroup);
+    part(starEggGroup, new THREE.CylinderGeometry(ZONES.starEgg.r, ZONES.starEgg.r + .25, .18, 28), mat(0x3b0764, 0xa855f7, .8), 0, .06, 0);
+    const starEggRing = part(starEggGroup, new THREE.TorusGeometry(ZONES.starEgg.r, .14, 8, 40), mat(0xfde047, 0xc084fc, 1.8), 0, .15, 0, Math.PI / 2);
+    part(starEggGroup, new THREE.CylinderGeometry(1.2, 1.5, 1.1, 8), mat(0x1e1b4b), 0, .55, -1.6);
+    const displayStarEgg = part(starEggGroup, new THREE.SphereGeometry(.95, 18, 14), mat(0xa855f7, 0xfde047, 1.2), 0, 2.0, -1.6);
+    displayStarEgg.scale.set(1, 1.28, 1);
+    const starEggLbl = makeLabel('✨ YILDIZ YUMURTASI · 15K Z', '#fde047', 'rgba(27,16,56,.94)', 7.6, 1.25);
+    starEggLbl.position.set(0, 4.3, -1.6);
+    starEggGroup.add(starEggLbl);
+
+    // --- 5. Ada: Krom Boşluğu / Obsidyen Zirvesi (x: 210, z: 0) ---
+    const voidGroup = new THREE.Group();
+    voidGroup.position.set(VX, 0, 0);
+    scene.add(voidGroup);
+
+    const obsidianFloor = mat(0x0f172a, 0x1e293b, .25, .28);
+    obsidianFloor.metalness = .65;
+    part(voidGroup, new THREE.CylinderGeometry(VISL, VISL + 1.8, 2, 48), obsidianFloor, 0, -1, 0);
+    part(voidGroup, new THREE.TorusGeometry(VISL - .4, .28, 8, 64), mat(0xe2e8f0, 0x38bdf8, 1.2), 0, .05, 0, Math.PI / 2);
+    part(voidGroup, new THREE.TorusGeometry(10.5, .26, 8, 48), mat(0x94a3b8, 0xcbd5e1, 1.0), 0, .03, 0, Math.PI / 2);
+
+    const voidTitle = makeLabel('⬛ KROM BOŞLUĞU · +3.5 Z', '#e2e8f0', 'rgba(11,15,30,.95)', 7.2, 1.3);
+    voidTitle.position.set(-VISL + 4, 6.2, 0);
+    voidGroup.add(voidTitle);
+
+    // Merkezde süzülen devasa Krom Çekirdeği anıtı
+    const voidCoreMat = mat(0xf8fafc, 0x94a3b8, .9, .15);
+    voidCoreMat.metalness = .9;
+    const voidCore = part(voidGroup, new THREE.OctahedronGeometry(2.1), voidCoreMat, 0, 5.2, 4);
+    voidCore.scale.set(.85, 1.4, .85);
+    const voidCoreRing1 = part(voidGroup, new THREE.TorusGeometry(3.2, .12, 8, 40), mat(0x38bdf8, 0x38bdf8, 1.4), 0, 5.2, 4, Math.PI / 3, 0, 0);
+    const voidCoreRing2 = part(voidGroup, new THREE.TorusGeometry(3.9, .09, 8, 40), mat(0xe2e8f0, 0xcbd5e1, 1.1), 0, 5.2, 4, -Math.PI / 4, Math.PI / 4, 0);
+
+    // Metalik sütunlar
+    const voidPillars = [];
+    function addVoidPillar(lx, lz, h = 5.2) {
+      const vg = new THREE.Group();
+      vg.position.set(lx, 0, lz);
+      const pMat = mat(0x1e293b, 0x0f172a, .2, .3);
+      pMat.metalness = .75;
+      part(vg, new THREE.CylinderGeometry(.48, .7, h, 6), pMat, 0, h / 2, 0);
+      part(vg, new THREE.TorusGeometry(.82, .08, 6, 12), mat(0x94a3b8, 0x38bdf8, .9), 0, h * .78, 0, Math.PI / 2);
+      const orb = part(vg, new THREE.OctahedronGeometry(.48), mat(0xe2e8f0, 0x818cf8, 1.2), 0, h + 1.0, 0);
+      voidPillars.push({ orb, ph: Math.random() * 6, base: h + 1.0 });
+      voidGroup.add(vg);
+    }
+    [[-14, 12, 5.4], [13, 13, 4.9], [16, -2, 5.6], [13, -13, 4.8], [-13, -13, 5.2], [2, 18, 5.8], [17, 9, 4.6]].forEach(([x, z, h]) => addVoidPillar(x, z, h));
+
+    // Krom Yumurtası Standı
+    const voidEggGroup = new THREE.Group();
+    voidEggGroup.position.set(0, 0, ZONES.voidEgg.z);
+    voidGroup.add(voidEggGroup);
+    part(voidEggGroup, new THREE.CylinderGeometry(ZONES.voidEgg.r, ZONES.voidEgg.r + .25, .18, 28), mat(0x0f172a, 0x64748b, .7), 0, .06, 0);
+    const voidEggRing = part(voidEggGroup, new THREE.TorusGeometry(ZONES.voidEgg.r, .14, 8, 40), mat(0xe2e8f0, 0x38bdf8, 1.5), 0, .15, 0, Math.PI / 2);
+    part(voidEggGroup, new THREE.CylinderGeometry(1.2, 1.5, 1.1, 8), mat(0x0f172a), 0, .55, -1.6);
+    const displayVoidEgg = part(voidEggGroup, new THREE.SphereGeometry(.95, 18, 14), voidCoreMat, 0, 2.0, -1.6);
+    displayVoidEgg.scale.set(1, 1.28, 1);
+    const voidEggLbl = makeLabel('⬛ KROM YUMURTASI · 120K Z', '#e2e8f0', 'rgba(11,15,30,.95)', 7.6, 1.25);
+    voidEggLbl.position.set(0, 4.3, -1.6);
+    voidEggGroup.add(voidEggLbl);
+
+    // ===== 9. KRİSTALLER VE NADİR KROM DAMARLARI =====
+    const cGeo = new THREE.OctahedronGeometry(.44);
+    const bossGeo = new THREE.OctahedronGeometry(1.05);
+    const chromeGeo = new THREE.OctahedronGeometry(.78);
+    const matsByIsland = {
+      main: CR_COLORS.map(c => mat(c, c, .85)),
+      hell: HELL_CR_COLORS.map(c => mat(c, c, 1.0)),
+      ice:  ICE_CR_COLORS.map(c => mat(c, c, .35, .6)),
+      star: STAR_CR_COLORS.map(c => mat(c, c, 1.1)),
+      void: VOID_CR_COLORS.map(c => mat(c, c, .9, .35))
+    };
+    const colorsByIsland = { main: CR_COLORS, hell: HELL_CR_COLORS, ice: ICE_CR_COLORS, star: STAR_CR_COLORS, void: VOID_CR_COLORS };
+    const centerByIsland = { main: 0, hell: HX, ice: IX, star: SX, void: VX };
+    const radByIsland = { main: ISL - 3.2, hell: HISL - 3.5, ice: IISL - 3.5, star: SISL - 3.5, void: VISL - 3.5 };
+
+    function spawnC(island = 'main', isBoss = false) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * radByIsland[island];
+      const x = centerByIsland[island] + Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const idx = Math.floor(Math.random() * 4);
+      const col = isBoss ? 0xfde047 : colorsByIsland[island][idx];
+      const m = new THREE.Mesh(
+        isBoss ? bossGeo : cGeo,
+        isBoss ? mat(0xfde047, 0xffa500, 1.5) : matsByIsland[island][idx]
+      );
+      m.scale.set(isBoss ? 1.15 : 1, isBoss ? 1.65 : 1.6, isBoss ? 1.15 : 1);
+      m.position.set(x, isBoss ? 1.9 : 1.1, z);
+      scene.add(m);
+      crys.push({ m, c: col, island, isBoss, by: null, ph: Math.random() * 6 });
+    }
+
+    function takeC(c) {
+      const i = crys.indexOf(c);
+      if (i < 0) return false;
+      crys.splice(i, 1);
+      scene.remove(c.m);
+      if (c.isBoss) c.m.material.dispose();
+      return true;
+    }
+
+    // Nadir Krom Damarı (Sadece 5. Adada, çok düşük spawn, sabit 0.02 - 0.05 Krom)
+    const chromeMat = mat(0xf8fafc, 0x38bdf8, 1.15, .12);
+    chromeMat.metalness = .92;
+    function spawnChromeNode() {
+      if (chromeNodes.length >= MAX_CHROME_NODES) return;
+      const a = Math.random() * Math.PI * 2;
+      const r = 4 + Math.random() * (VISL - 8);
+      const x = VX + Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const g = new THREE.Group();
+      g.position.set(x, 1.4, z);
+      const coreMesh = part(g, chromeGeo, chromeMat, 0, 0, 0);
+      coreMesh.scale.set(.9, 1.45, .9);
+      const halo = part(g, new THREE.TorusGeometry(1.05, .07, 6, 20), mat(0xe2e8f0, 0xcbd5e1, 1.3), 0, 0, 0, Math.PI / 2);
+      const lbl = makeLabel('◈ KROM DAMARI', '#e2e8f0', 'rgba(15,23,42,.92)', 4.2, .9);
+      lbl.position.set(0, 1.95, 0);
+      g.add(lbl);
+      scene.add(g);
+      chromeNodes.push({ g, halo, ph: Math.random() * 6 });
+    }
+
+    function collectChromeNode(node) {
+      const idx = chromeNodes.indexOf(node);
+      if (idx < 0) return;
+      const px = node.g.position.x, py = node.g.position.y, pz = node.g.position.z;
+      chromeNodes.splice(idx, 1);
+      scene.remove(node.g);
+      // Sabit ve bonuslardan tamamen bağımsız çok küçük Krom miktarı (0.02 - 0.05)
+      const gained = Number((0.02 + Math.random() * 0.03).toFixed(2));
+      S.krom = Number((S.krom + gained).toFixed(2));
+      S.kromShards = (S.kromShards || 0) + 1;
+      pl.cheer = .5;
+      burst(px, py, pz, 0xe2e8f0, 14);
+      floatText(px, py + .6, pz, `+${fmtKrom(gained)} Krom`, '#e2e8f0');
+      SFX.krom();
+      save();
+      hud(true);
+    }
+
+    // ===== 10. OYUNCU MODELİ =====
+    const P = new THREE.Group();
+    scene.add(P);
+    const body = new THREE.Group();
+    body.position.y = .04;
+    P.add(body);
+
+    const SUIT = mat(0x2e1065);
+    const NAVY = mat(0x1e1b4b);
+    const ORG = mat(0xea580c);
+    const FUC = mat(0xd946ef);
+    const SKIN = mat(0xfcd9b6);
+    const VIZ = mat(0x2dd4bf, 0x2dd4bf, 1.6);
+    const CORE = mat(0x2dd4bf, 0x2dd4bf, 1.4);
+
+    const feverAura = part(P, new THREE.TorusGeometry(1.55, .14, 8, 32), mat(0xfde047, 0xf97316, 2.0), 0, .9, 0, Math.PI / 2);
+    feverAura.visible = false;
+
+    const torso = part(body, new THREE.CylinderGeometry(.42, .48, 1, 12), SUIT, 0, 1, 0);
+    const core = part(body, new THREE.SphereGeometry(.13, 10, 8), CORE, 0, 1.08, -.55);
+    part(body, new THREE.BoxGeometry(.6, .62, .24), NAVY, 0, 1.05, -.4);
+
+    const head = new THREE.Group();
+    head.position.y = 1.85;
+    body.add(head);
+    part(head, new THREE.SphereGeometry(.42, 16, 12), SKIN);
+    part(head, new THREE.SphereGeometry(.44, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), FUC, 0, .04, 0);
+    part(head, new THREE.BoxGeometry(.6, .16, .08), VIZ, 0, .02, .39);
+
+    const vf = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(.68, .24, .1)),
+      new THREE.LineBasicMaterial({ color: 0xa7f3d0 })
+    );
+    vf.position.set(0, .02, .4);
+    head.add(vf);
+
+    part(head, new THREE.CylinderGeometry(.02, .02, .3, 6), ORG, 0, .66, 0);
+    part(head, new THREE.SphereGeometry(.07, 8, 6), mat(0xfb923c, 0xfb923c, 1.2), 0, .84, 0);
+    part(body, new THREE.SphereGeometry(.2, 10, 8), ORG, -.56, 1.36, 0);
+    part(body, new THREE.SphereGeometry(.2, 10, 8), ORG, .56, 1.36, 0);
+
+    const arms = [-1, 1].map(s => {
+      const sh = new THREE.Group();
+      sh.position.set(s * .6, 1.36, 0);
+      body.add(sh);
+      part(sh, new THREE.CylinderGeometry(.13, .12, .44, 8), SUIT, 0, -.22, 0);
+      const el = new THREE.Group();
+      el.position.y = -.44;
+      sh.add(el);
+      part(el, new THREE.CylinderGeometry(.11, .1, .4, 8), NAVY, 0, -.2, 0);
+      part(el, new THREE.SphereGeometry(.15, 10, 8), FUC, 0, -.42, 0);
+      return { sh, el };
+    });
+
+    const legs = [-1, 1].map(s => {
+      const hp = new THREE.Group();
+      hp.position.set(s * .22, .62, 0);
+      body.add(hp);
+      part(hp, new THREE.CylinderGeometry(.16, .14, .34, 8), NAVY, 0, -.17, 0);
+      const kn = new THREE.Group();
+      kn.position.y = -.34;
+      hp.add(kn);
+      part(kn, new THREE.CylinderGeometry(.13, .12, .3, 8), NAVY, 0, -.15, 0);
+      part(kn, new THREE.BoxGeometry(.2, .14, .42), ORG, 0, -.25, .08);
+      return { hp, kn };
+    });
+
+    // ===== 11. PET MODELLEME VE YAPAY ZEKA =====
+    const shared = g => { g.userData.shared = true; return g; };
+    const GEO = {
+      ball: shared(new THREE.SphereGeometry(1, 12, 9)),
+      box: shared(new THREE.BoxGeometry(1, 1, 1)),
+      cone: shared(new THREE.ConeGeometry(1, 1, 6)),
+      gem: shared(new THREE.OctahedronGeometry(1)),
+      ring: shared(new THREE.TorusGeometry(1, .08, 6, 20))
+    };
+
+    function releaseTarget(p) {
+      if (p.t && p.t.by === p) p.t.by = null;
+      p.t = null;
+    }
+
+    function buildPet(d, tier) {
+      const g = new THREE.Group();
+      const model = new THREE.Group();
+      g.add(model);
+      const gold = tier === 'gold', rainbow = tier === 'rainbow';
+      const normal = !gold && !rainbow;
+      const has = tag => d.p.includes(tag);
+      const slime = d === PETS.slime, octo = has('tentacles'), robot = has('antenna');
+
+      const body = mat(gold ? 0xfacc15 : rainbow ? 0xffffff : d.c, gold ? 0xa16207 : d.c, gold ? .45 : rainbow ? .7 : .18, gold ? .28 : .55);
+      if (gold) body.metalness = .55;
+      if (slime) { body.transparent = true; body.opacity = .82; }
+      const light = mat(0xfff7ed), ink = mat(0x120b24), pink = mat(0xfb7185, 0xfb7185, .25);
+      const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const gild = mat(0xfde047, 0xf59e0b, .7);
+      const ice = mat(0xbae6fd, 0x7e8fb8, .6);
+      const hot = mat(0xf97316, 0xef4444, 1.4);
+      const accent = has('lava') && normal ? hot : has('frost') || has('antlers') ? ice : gild;
+
+      const add = (geo, m, pos, size, rot = [0, 0, 0], parent = model) => {
+        const o = part(parent, GEO[geo], m, ...pos, ...rot);
+        o.scale.set(...size);
+        return o;
+      };
+      const pivot = (x, y, z) => {
+        const o = new THREE.Group();
+        o.position.set(x, y, z);
+        model.add(o);
+        return o;
+      };
+      const wings = [], tail = [], spinners = [], wiggles = [];
+      // Yobaz Baba: gotik, karanlık Noel Baba
+      if (has('santa')) {
+        const coat = mat(0x2a0a12, 0x3f0713, .35), dark = mat(0x08060a), beard = mat(0x3f3a46);
+        const red = mat(0x7f0a1d, 0x5c0614, .4), eye = mat(0xff2a00, 0xff3b00, 3), frost = mat(0xbae6fd, 0x7e8fb8, .8);
+        add('cone', coat, [0, .38, 0], [.48, .76, .48]);
+        add('cone', dark, [0, .44, -.22], [.5, .9, .24]);
+        add('ball', dark, [0, .84, .06], [.28, .27, .26]);
+        add('cone', beard, [0, .6, .28], [.22, .4, .12], [Math.PI, 0, 0]);
+        for (const s of [-1, 1]) {
+          add('ball', eye, [s * .11, .88, .3], [.055, .04, .03]);
+          add('ball', dark, [s * .4, .46, .08], [.1, .1, .1]);
+        }
+        add('ring', frost, [0, 1.02, .04], [.25, .25, .9], [Math.PI / 2, 0, 0]);
+        add('cone', red, [.07, 1.29, 0], [.25, .54, .25], [0, 0, -.35]);
+        add('ball', frost, [.17, 1.56, 0], [.09, .09, .09]);
+        const aura = add('ring', mat(0xff1e56, 0xff1e56, 1.6), [0, .3, 0], [.72, .72, .5], [Math.PI / 2, 0, 0]);
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3;
+          add('gem', frost, [Math.cos(a), Math.sin(a), (i % 2 ? -1 : 1) * .6], [.07, .07, .2], undefined, aura);
+        }
+        spinners.push(aura);
+        Object.assign(g.userData, { bodyMat: coat, model, wings, tail, spinners, wiggles, lamp: null });
+        return g;
+      }
+
+
+      let faceY = .76, front = .44;
+      if (slime) {
+        add('ball', body, [0, .38, 0], [.48, .36, .48]);
+        add('ball', shine, [-.2, .62, .24], [.07, .05, .04]);
+        add('ball', body, [.3, .76, 0], [.09, .09, .09]);
+        faceY = .42; front = .46;
+      } else if (octo) {
+        add('ball', body, [0, .62, 0], [.44, .46, .42]);
+        faceY = .64; front = .4;
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2;
+          const arm = pivot(Math.cos(a) * .24, .3, Math.sin(a) * .24);
+          for (let j = 0; j < 3; j++) {
+            const out = j * .1, r = .11 - j * .025;
+            add('ball', body, [Math.cos(a) * out, -j * .12 + (j === 2 ? .06 : 0), Math.sin(a) * out], [r, r, r], undefined, arm);
+          }
+          wiggles.push(arm);
+        }
+      } else {
+        const shape = d.s === 'oct' ? 'gem' : robot || d === PETS.lav_golem ? 'box' : 'ball';
+        const k = shape === 'box' ? 1.7 : shape === 'gem' ? 1.2 : 1;
+        add(shape, body, [0, .38, -.04], [.34 * k, .3 * k, .38 * k]);
+        add(shape === 'box' ? 'box' : 'ball', body, [0, .76, .14], shape === 'box' ? [.56, .46, .52] : [.32, .3, .3]);
+      }
+
+      if (robot) add('box', ink, [0, .77, .41], [.46, .28, .03]);
+      for (const s of [-1, 1]) {
+        add('ball', robot ? hot : ink, [s * .13, faceY + .02, front - .01], [.062, .08, .04]);
+        add('ball', shine, [s * .13 + .02, faceY + .05, front + .032], [.022, .022, .012]);
+        if (!robot) add('ball', pink, [s * .22, faceY - .08, front - .07], [.055, .032, .025]);
+      }
+      const snout = [PETS.kedi, PETS.tilki, PETS.kurt, PETS.buzul_tilki, PETS.cehennem_tazisi, PETS.aslan, PETS.ejder, PETS.obsidyen_kurdu, PETS.krom_ejderi].includes(d);
+      if (has('beak')) add('cone', gild, [0, faceY - .09, front + .06], [.09, .18, .07], [Math.PI / 2, 0, 0]);
+      else if (snout) {
+        const len = d === PETS.kedi || d === PETS.aslan ? .1 : .16;
+        add('ball', light, [0, faceY - .11, front - .03], [.13, .09, len]);
+        add('ball', ink, [0, faceY - .08, front - .03 + len], [.04, .03, .03]);
+      } else if (!robot) add('ball', ink, [0, faceY - .1, front], [.045, .022, .02]);
+
+      for (const s of [-1, 1]) {
+        if (has('ears')) {
+          add('cone', body, [s * .2, 1.07, .12], [.13, .28, .09], [0, 0, -s * .25]);
+          add('cone', ink, [s * .2, 1.05, .18], [.065, .18, .04], [0, 0, -s * .25]);
+        }
+        if (has('longears')) {
+          add('ball', body, [s * .13, 1.24, .08], [.09, .3, .06], [0, 0, -s * .12]);
+          add('ball', pink, [s * .13, 1.24, .13], [.045, .22, .025], [0, 0, -s * .12]);
+          add('ball', body, [s * .18, 1.5, .14], [.07, .11, .055], [.8, 0, -s * .2]);
+        }
+        if (has('horns')) add('cone', accent === hot ? hot : light, [s * .22, 1.1, .08], [.08, .36, .08], [-.3, 0, -s * .45]);
+        if (has('antlers')) {
+          add('cone', ice, [s * .22, 1.2, .08], [.045, .5, .045], [0, 0, -s * .35]);
+          add('cone', ice, [s * .36, 1.22, .08], [.03, .28, .03], [0, 0, -s * 1.1]);
+          add('cone', ice, [s * .22, 1.32, .08], [.028, .22, .028], [0, 0, s * .5]);
+        }
+        if (has('wings')) {
+          const wing = pivot(s * .27, .6, -.1);
+          wing.userData.side = s;
+          for (let i = 0; i < 3; i++) {
+            add('ball', i === 1 ? light : body, [s * (.28 - i * .04), -i * .08, -i * .07], [.34 - i * .06, .035, .13], [0, s * i * .2, s * (.3 - i * .18)], wing);
+          }
+          wings.push(wing);
+        }
+        if (robot) {
+          add('box', body, [s * .4, .38, 0], [.11, .3, .13], [0, 0, s * .25]);
+          add('ball', ink, [s * .35, .52, 0], [.08, .08, .08]);
+        }
+        if (has('lava') && normal) {
+          add('box', hot, [s * .34, .42, .05], [.03, .05, .2], [.7, 0, 0]);
+          add('box', hot, [s * .33, .34, -.12], [.03, .05, .17], [-.6, 0, 0]);
+        }
+      }
+
+      if (d === PETS.tavsan) add('ball', light, [0, .4, -.44], [.14, .14, .14]);
+      else if (has('tail')) {
+        const t = pivot(0, .36, -.36);
+        const bushy = d !== PETS.kedi && d !== PETS.ejder;
+        for (let i = 0; i < 4; i++) {
+          const r = bushy ? [.1, .15, .14, .09][i] : .09 - i * .012;
+          add('ball', bushy && i === 3 ? light : body, [0, i * i * .04, -i * .13], [r, r, r * 1.2], undefined, t);
+        }
+        if (d === PETS.ejder || d === PETS.krom_ejderi) add('cone', accent, [0, .45, -.45], [.09, .2, .05], [-.4, 0, 0], t);
+        tail.push(t);
+      }
+
+      if (has('spikes') || d === PETS.ejder || d === PETS.cehennem_tazisi) {
+        for (let i = 0; i < 4; i++) add('cone', accent, [0, .92 - i * .1, -.05 - i * .12], [.07, .24 - i * .03, .07], [-.6, 0, 0]);
+      }
+      if (d === PETS.aslan) {
+        const mane = mat(0xc2410c, 0x9a3412, .25);
+        for (let i = 0; i < 11; i++) {
+          const a = i / 11 * Math.PI * 2;
+          add('ball', i % 2 ? mane : gild, [Math.cos(a) * .34, .74 + Math.sin(a) * .32, .1], [.14, .14, .11]);
+        }
+      }
+      if (has('horn')) add('cone', gild, [0, 1.16, .32], [.07, .44, .07], [.5, 0, 0]);
+      if (has('crown')) {
+        add('ring', gild, [0, 1.07, .12], [.17, .17, .5], [Math.PI / 2, 0, 0]);
+        for (let i = -1; i <= 1; i++) add('cone', gild, [i * .13, 1.17, .14], [.055, .17, .055]);
+      }
+      let lamp = null;
+      if (robot) {
+        lamp = mat(0xfb923c, 0xfb923c, 1.2);
+        add('box', ice, [0, .4, .35], [.3, .2, .03]);
+        add('box', ink, [0, 1.1, .14], [.035, .26, .035]);
+        add('ball', lamp, [0, 1.26, .14], [.075, .075, .075]);
+      }
+      if (has('halo')) add('ring', accent, [0, 1.34, .1], [.27, .27, .5], [Math.PI / 2, 0, 0]);
+
+      if (has('frost') || has('antlers') || has('orbit')) {
+        const ring = add('ring', accent, [0, .46, 0], [.68, .68, .5], [Math.PI / (has('orbit') ? 2.5 : 2), .25, 0]);
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2;
+          add('gem', ice, [Math.cos(a), Math.sin(a), 0], [.1, .1, .25], undefined, ring);
+        }
+        spinners.push(ring);
+      }
+
+      Object.assign(g.userData, { bodyMat: body, model, wings, tail, spinners, wiggles, lamp });
+      return g;
+    }
+
+    function animatePet(p, t) {
+      const u = p.g.userData, w = t + p.ph;
+      for (const wing of u.wings) wing.rotation.z = wing.userData.side * (.1 + Math.sin(w * 9) * .35);
+      for (const tail of u.tail) tail.rotation.y = Math.sin(w * 6) * .35;
+      u.wiggles.forEach((arm, i) => { arm.rotation.x = Math.sin(w * 4 + i) * .18; });
+      u.model.rotation.z = Math.sin(w * 2) * .06;
+      if (u.lamp) u.lamp.emissiveIntensity = Math.sin(w * 6) > 0 ? 1.8 : .2;
+    }
+
+    function syncPets() {
+      const want = new Set(S.eq);
+      for (const [u, p] of petMap) {
+        if (!want.has(u)) {
+          scene.remove(p.g);
+          dispose(p.g);
+          releaseTarget(p);
+          petMap.delete(u);
+        }
+      }
+      S.eq.forEach(u => {
+        if (petMap.has(u)) return;
+        const it = S.inv.find(i => i.uid === u);
+        if (!it) return;
+        const tier = getTier(it);
+        const g = buildPet(PETS[it.id], tier);
+        g.position.copy(P.position);
+        scene.add(g);
+        petMap.set(u, { g, id: it.id, tier, t: null, scan: 0, ph: Math.random() * 6, inc: INCOME_INTERVAL });
+      });
+      hud(true);
+    }
+
+    const _petList = [];
+    function updPets(dt, t) {
+      _petList.length = 0;
+      for (const p of petMap.values()) _petList.push(p);
+      const n = _petList.length;
+      const sp = 5.6 * (1 + Math.min(1.2, bonus('mine')));
+      const rng = 7.2 + bonus('magnet');
+
+      for (let i = 0; i < n; i++) {
+        const p = _petList[i];
+        const d = PETS[p.id];
+        animatePet(p, t);
+
+        if (p.tier === 'rainbow' && p.g.userData.bodyMat) {
+          const hue = (t * 0.45 + p.ph * 0.1) % 1;
+          p.g.userData.bodyMat.color.setHSL(hue, 0.9, 0.62);
+          p.g.userData.bodyMat.emissive.setHSL(hue, 0.9, 0.45);
+        }
+        if (p.g.userData.spinners.length) {
+          for (let s = 0; s < p.g.userData.spinners.length; s++) p.g.userData.spinners[s].rotation.z += dt * 2.2;
+        }
+
+        if (!game.menu) {
+          if (p.t && !crys.includes(p.t)) p.t = null;
+          if (!p.t) {
+            p.scan -= dt;
+            if (p.scan <= 0) {
+              p.scan = .3 + Math.random() * .15;
+              let best = null;
+              let bd = rng;
+              for (let ci = 0; ci < crys.length; ci++) {
+                const c = crys[ci];
+                if (c.by) continue;
+                const dd = p.g.position.distanceTo(c.m.position);
+                if (dd < bd) { bd = dd; best = c; }
+              }
+              if (best) { p.t = best; best.by = p; }
+            }
+          }
+          if (p.t) {
+            _vDelta.subVectors(p.t.m.position, p.g.position);
+            const len = _vDelta.length();
+            if (len < .95) {
+              const c = p.t;
+              p.t = null;
+              collect(c, false);
+            } else {
+              p.g.position.addScaledVector(_vDelta, Math.min(1, sp * dt / len));
+            }
+          }
+          if (d.a[0] === 'income') {
+            p.inc -= dt;
+            if (p.inc <= 0) {
+              p.inc = INCOME_INTERVAL;
+              const v = d.a[1] * tierAddFactor(p.tier);
+              S.z += v;
+              hud(true);
+              floatText(p.g.position.x, p.g.position.y + .8, p.g.position.z, `+${fmtShort(v)} Z`, '#67e8f9');
+            }
+          }
+        }
+
+        if (!p.t) {
+          const row = Math.floor(i / 4);
+          const a = pl.face + Math.PI + ((i % 4) - (Math.min(n, 4) - 1) / 2) * .6;
+          const r = 2.2 + row * 1.1;
+          _vPetTarget.set(
+            P.position.x + Math.sin(a) * r,
+            1.7 + Math.sin(t * 3 + p.ph) * .18,
+            P.position.z + Math.cos(a) * r
+          );
+          p.g.position.lerp(_vPetTarget, Math.min(1, dt * 5));
+          p.g.lookAt(P.position.x, p.g.position.y, P.position.z);
+        } else {
+          p.g.lookAt(p.t.m.position);
+        }
+      }
+
+      for (let a = 0; a < n; a++) {
+        const A = _petList[a].g.position;
+        for (let b = a + 1; b < n; b++) {
+          const B = _petList[b].g.position;
+          const dx = A.x - B.x;
+          const dz = A.z - B.z;
+          const L = Math.hypot(dx, dz) || .001;
+          if (L < .9) {
+            const k = (.9 - L) * .5 / L;
+            A.x += dx * k; A.z += dz * k;
+            B.x -= dx * k; B.z -= dz * k;
+          }
+        }
+      }
+    }
+
+    // ===== 12. TOPLAMA, PARÇACIK VE UÇAN METİN =====
+    function collect(c, byP) {
+      const px = c.m.position.x, py = c.m.position.y, pz = c.m.position.z;
+      if (!takeC(c)) return;
+      if (byP) {
+        pl.cheer = .5;
+        if (P.position.y < .01) pl.vy = 2.6;
+      }
+      const crit = Math.random() < Math.min(.45, bonus('luck'));
+      const bossMult = c.isBoss ? BOSS_MULT : 1;
+      const gain = crystalGain(c.island) * bossMult * (crit ? 1.5 : 1);
+      S.collected++;
+      S.z += gain;
+
+      feverDecayT = 3.0;
+      if (feverTimer <= 0) {
+        fever = Math.min(FEVER_NEED, fever + (c.isBoss ? 18 : FEVER_GAIN));
+        if (fever >= FEVER_NEED) {
+          feverTimer = FEVER_DURATION;
+          fever = 0;
+          toast(`🔥 FEVER AKTİF! ${FEVER_DURATION} sn ${FEVER_MULT}x Z!`);
+          SFX.fever();
+        }
+      }
+
+      hud(true);
+      burst(px, py, pz, c.c, c.isBoss ? 18 : 9);
+      const label = `${c.isBoss ? '👑 ' : ''}+${fmtShort(gain)} Z${crit ? ' ✦' : ''}`;
+      floatText(px, py, pz, label, c.isBoss ? '#fde047' : (crit ? '#fef08a' : '#fde68a'));
+      if (c.isBoss) SFX.boss();
+      else SFX.collect();
+    }
+
+    const pG = new THREE.SphereGeometry(.09, 6, 5);
+    const partPool = [];
+    function burst(x, y, z, col, n = 10) {
+      const count = Math.min(n, MAX_PARTS - parts.length);
+      for (let i = 0; i < count; i++) {
+        const m = partPool.pop() || new THREE.Mesh(pG, new THREE.MeshBasicMaterial({ transparent: true }));
+        m.material.color.set(col);
+        m.scale.setScalar(1);
+        m.position.set(x, y, z);
+        m.userData = { vx: (Math.random() - .5) * 6, vy: Math.random() * 5 + 2, vz: (Math.random() - .5) * 6, l: .65 };
+        scene.add(m);
+        parts.push(m);
+      }
+    }
+
+    function floatText(x, y, z, txt, col) {
+      _vProj.set(x, y, z).project(cam);
+      const el = document.createElement('div');
+      el.className = 'ftxt';
+      el.textContent = txt;
+      el.style.color = col;
+      el.style.left = (_vProj.x * 50 + 50) + '%';
+      el.style.top = (50 - _vProj.y * 50) + '%';
+      $('fx').appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    // ===== 13. YUMURTA AÇMA =====
+    function startEgg(k, count = 1) {
+      const pids = [];
+      for (let i = 0; i < count; i++) pids.push(pickW(EGGS[k].o));
+
+      if (count > 1) {
+        lastPets = pids.map(pid => {
+          const it = { uid: nid(), id: pid, tier: 'normal', gold: false, rainbow: false, locked: false };
+          S.inv.push(it);
+          recordIndex(pid, 'normal');
+          S.eggs++;
+          return it;
+        });
+        burst(P.position.x, 1.6, P.position.z, EGGS[k].c, 22);
+        SFX.crack();
+        save();
+        hud(true);
+        openPanel('reveal');
+        return;
+      }
+
+      const m = new THREE.Group();
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(.6, 18, 14), mat(EGGS[k].c, EGGS[k].c, .4));
+      shell.scale.y = 1.25;
+      m.add(shell);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26;
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), mat(0xffffff, 0xffffff, .8));
+        sp.position.set(Math.cos(a) * .6, i % 2 ? .35 : -.2, Math.sin(a) * .6);
+        m.add(sp);
+      }
+      m.position.set(P.position.x + Math.sin(pl.face) * 2.4, .9, P.position.z + Math.cos(pl.face) * 2.4);
+      scene.add(m);
+      eggA = { m, k, pid: pids[0], t: 0 };
+      refreshLock();
+    }
+
+    function eggUpd(dt) {
+      eggA.t += dt;
+      const q = eggA.t / 1.1;
+      eggA.m.rotation.z = Math.sin(eggA.t * 44) * (.05 + q * .42);
+      eggA.m.scale.setScalar(1 + q * .18);
+      if (eggA.t >= 1.1) {
+        burst(eggA.m.position.x, eggA.m.position.y, eggA.m.position.z, EGGS[eggA.k].c, 20);
+        SFX.crack();
+        scene.remove(eggA.m);
+        dispose(eggA.m);
+        const it = { uid: nid(), id: eggA.pid, tier: 'normal', gold: false, rainbow: false, locked: false };
+        lastPets = [it];
+        S.inv.push(it);
+        recordIndex(eggA.pid, 'normal');
+        S.eggs++;
+        eggA = null;
+        save();
+        hud(true);
+        openPanel('reveal');
+      }
+    }
+
+    // ===== 14. YÜRÜME ALANI VE KÖPRÜ SINIRLARI =====
+    const _snap = { x: 0, z: 0, d: 0 };
+    function keepNearest(x, z) {
+      const d = (x - P.position.x) ** 2 + (z - P.position.z) ** 2;
+      if (d < _snap.d) { _snap.x = x; _snap.z = z; _snap.d = d; }
+    }
+    function tryCircle(cx, cz, r) {
+      const dx = P.position.x - cx, dz = P.position.z - cz;
+      const k = Math.min(1, r / (Math.hypot(dx, dz) || 1));
+      keepNearest(cx + dx * k, cz + dz * k);
+    }
+    function tryBridge(minX, maxX) {
+      const half = BRIDGE_HALF_Z - .65;
+      keepNearest(Math.min(maxX, Math.max(minX, P.position.x)), Math.min(half, Math.max(-half, P.position.z)));
+    }
+
+    function clampPlayerPosition() {
+      _snap.d = Infinity;
+      tryCircle(0, 0, ISL - 1.3);
+      tryBridge(H_BRIDGE_MIN - 2, S.hellUnlocked ? H_BRIDGE_MAX + 2 : H_BRIDGE_MIN + .8);
+      tryBridge(S.iceUnlocked ? I_BRIDGE_MIN - 2 : I_BRIDGE_MAX - .8, I_BRIDGE_MAX + 2);
+      if (S.iceUnlocked) tryCircle(IX, 0, IISL - 1.3);
+      if (S.hellUnlocked) {
+        tryCircle(HX, 0, HISL - 1.3);
+        tryCircle(HX + HELL_WEST_LOCAL_X, HELL_WEST_LOCAL_Z, HELL_WEST_RADIUS - 1.1);
+        tryBridge(S_BRIDGE_MIN - 2, S.starUnlocked ? S_BRIDGE_MAX + 2 : S_BRIDGE_MIN + .8);
+      }
+      if (S.starUnlocked) {
+        tryCircle(SX, 0, SISL - 1.3);
+        tryBridge(V_BRIDGE_MIN - 2, S.voidUnlocked ? V_BRIDGE_MAX + 2 : V_BRIDGE_MIN + .8);
+      }
+      if (S.voidUnlocked) {
+        tryCircle(VX, 0, VISL - 1.3);
+      }
+      P.position.x = _snap.x;
+      P.position.z = _snap.z;
+    }
+
+    // ===== 15. GAMEPASS, HAVALE/EFT VE ADMİN ONAYI =====
+    // NOT: Bu sistem tek dosyalık, istemci taraflıdır (localStorage). Farklı cihazlardaki gerçek
+    // oyuncuların ödemelerini tek merkezden görmek için Firebase/Supabase gibi bir backend gerekir.
+    // Admin şifresi kaynak kodda okunabilir; gerçek güvenlik sağlamaz.
+    const ADMIN_PASS = 'Beko201010';
+    const PAYEE = { name: 'Berkay Ulukan', iban: 'TR190001009010464607305002' };
+    const PACKS = {
+      starter: { n: 'Başlangıç Paketi', price: 10, desc: '🌈 3x Gökkuşağı (3.5x) Buzul Tilkisi', cls: 'frost', flag: 'starterPackBought', give: ['buzul_tilki', 'rainbow', 3] },
+      xmas: { n: 'Noel Paketi', price: 32.5, desc: '🎄 1x Ultra Yobaz Baba · 10x Z', cls: 'xmas', flag: 'xmasPackBought', give: ['yobaz_baba', 'normal', 1] }
+    };
+    const STATUS = { pending: 'Onay Bekliyor', approved: 'Onaylandı', rejected: 'Reddedildi' };
+    const tl = n => n.toFixed(2).replace('.', ',') + ' TL';
+    const pendingOf = id => S.orders.find(o => o.packId === id && o.status === 'pending');
+
+    // Kod ödeme ekranı açılınca ayrılır; ekran kapatılsa da aynı kalır (açıklamaya yazılmış olabilir)
+    function reserveCode(id) {
+      if (!S.drafts[id]) {
+        let g = 0;
+        try { g = Number(localStorage.getItem('tpks_order_seq')) || 0; } catch (e) {}
+        // Sipariş kodu şimdilik 5 haneli (00001'den başlar) ve her siparişte +1 artar. İlerideki güncellemelerde hane sayısı yenilenecek.
+        const seq = Math.max(g, S.lastOrderSeq || 0) + 1;
+        S.lastOrderSeq = seq;
+        try { localStorage.setItem('tpks_order_seq', seq); } catch (e) {}
+        S.drafts[id] = String(seq).padStart(5, '0');
+        save();
+      }
+      return S.drafts[id];
+    }
+
+    function grantPack(id) {
+      const p = PACKS[id];
+      if (!p || S[p.flag]) return;
+      S[p.flag] = true;
+      const [petId, tier, count] = p.give;
+      for (let i = 0; i < count; i++) {
+        // Ücretli Ultra pet yanlışlıkla satılmasın diye kilitli gelir
+        S.inv.push({ uid: nid(), id: petId, tier, gold: false, rainbow: tier === 'rainbow', locked: petId === 'yobaz_baba' });
+      }
+      recordIndex(petId, tier);
+    }
+
+    // Kayıt sıfırlansa bile parası ödenen paketler kaybolmaz
+    function keepPurchases(old) {
+      S = DEF();
+      Object.assign(S, { orders: old.orders, drafts: old.drafts, lastOrderSeq: old.lastOrderSeq });
+      S.orders.filter(o => o.status === 'approved').forEach(o => grantPack(o.packId));
+      return S;
+    }
+
+    function gamepassH() {
+      const cards = Object.entries(PACKS).map(([id, p]) => {
+        const w = pendingOf(id);
+        const btn = S[p.flag] ? '<button class="btn off big">✓ Alındı</button>'
+          : w ? `<button class="btn off big">⏳ Onay Bekliyor (#${w.code})</button>`
+          : `<button class="btn pay big" data-a="buyPack" data-id="${id}">Satın Al</button>`;
+        return `<div class="pack ${p.cls}"><b>${p.n} · ${tl(p.price)}</b><small>${p.desc}</small>${btn}</div>`;
+      }).join('');
+      const list = [...S.orders].reverse().map(o => `<div class="item"><div><b>#${o.code} · ${o.packName}</b><small>${tl(o.price)} · ${STATUS[o.status]}</small></div></div>`).join('');
+      return cards + '<h3>Siparişlerim</h3>' + (list || '<p class="empty">Henüz siparişin yok.</p>');
+    }
+
+    function payH() {
+      const p = PACKS[payPack], code = reserveCode(payPack);
+      const line = (label, val, copy, btn = 'Kopyala') => `<div class="item"><div><small>${label}</small><b class="iban">${val}</b></div>${copy ? `<button class="btn sm" data-a="copy" data-id="${copy}">${btn}</button>` : ''}</div>`;
+      return line('Alıcı Adı', PAYEE.name, PAYEE.name)
+        + line('IBAN', PAYEE.iban.replace(/(.{4})/g, '$1 '), PAYEE.iban, 'IBAN Kopyala')
+        + line('Ödenecek Tutar', tl(p.price))
+        + line('Sipariş Kodu', code, code)
+        + `<div class="warn-box">Havale/EFT <b>açıklama</b> kısmına mutlaka <b>${code}</b> yaz.</div>
+        <div class="pay-field"><label for="buyer">Adın ve Soyadın (zorunlu)</label><input id="buyer" maxlength="50" autocomplete="name"></div>
+        <div class="pay-err" id="pay-err"></div>
+        <button class="btn pay big" data-a="sendOrder">Ödemeyi Yaptım, Onaya Gönder</button>
+        <button class="btn ghost sm" data-a="openStarter">Geri dön</button>`;
+    }
+
+    function sendOrder() {
+      const name = $('buyer').value.trim().replace(/\s+/g, ' ');
+      if (name.split(' ').filter(w => w.length > 1).length < 2) {
+        $('pay-err').textContent = 'Adını ve soyadını eksiksiz yaz.';
+        return SFX.err();
+      }
+      const p = PACKS[payPack];
+      if (S[p.flag] || pendingOf(payPack)) return openPanel('gamepass');
+      const code = reserveCode(payPack);
+      delete S.drafts[payPack];
+      S.orders.push({ code, packId: payPack, packName: p.n, price: p.price, buyerName: name, status: 'pending', createdAt: Date.now() });
+      save();
+      openPanel('gamepass');
+      toast(`Sipariş #${code} onaya gönderildi.`);
+    }
+
+    function copyText(text) {
+      const fallback = () => {
+        const i = document.createElement('input');
+        i.value = text;
+        document.body.appendChild(i);
+        i.select();
+        document.execCommand('copy');
+        i.remove();
+      };
+      const job = navigator.clipboard ? navigator.clipboard.writeText(text).catch(fallback) : Promise.resolve(fallback());
+      job.then(() => toast('Kopyalandı ✓'));
+    }
+
+    function adminH() {
+      if (!adminOk) {
+        return `<div class="pay-field"><label for="adm-pw">Admin şifresi</label><input id="adm-pw" type="password" autocomplete="off"></div>
+          <div class="pay-err" id="pay-err"></div><button class="btn big" data-a="adminLogin">Giriş yap</button>`;
+      }
+      const total = S.orders.filter(o => o.status === 'approved').reduce((s, o) => s + o.price, 0);
+      const chips = [['all', 'Tümü'], ...Object.entries(STATUS)].map(([k, v]) => `<button class="chip ${adminFilter === k ? 'on' : ''}" data-a="adminFilter" data-id="${k}">${v}</button>`).join('');
+      const list = S.orders.filter(o => adminFilter === 'all' || o.status === adminFilter).map(o => `<div class="item"><div>
+          <b>#${esc(o.code)} · ${esc(o.packName)} - ${tl(o.price)}</b>
+          <small>Ödeyen: ${esc(o.buyerName)}<br>Oyuncu: ${esc(S.name)}<br>${new Date(o.createdAt).toLocaleString('tr-TR')} · ${STATUS[o.status]}</small></div>
+          ${o.status === 'pending' ? `<button class="btn xs pay" data-a="approve" data-id="${esc(o.code)}">✅ Onayla</button><button class="btn xs danger" data-a="reject" data-id="${esc(o.code)}">❌ Reddet</button>` : ''}</div>`).join('');
+      return `<div class="tabs">${chips}</div><div class="row"><b>Onaylanan toplam: ${tl(total)}</b><button class="btn sm ghost" data-a="adminRefresh">Listeyi Yenile</button></div>${list || '<p class="empty">Sipariş yok.</p>'}`;
+    }
+
+    function decide(code, ok) {
+      const o = adminOk && S.orders.find(x => x.code === code && x.status === 'pending');
+      if (!o) return;
+      o.status = ok ? 'approved' : 'rejected';
+      if (ok) { grantPack(o.packId); SFX.fever(); }
+      sync();
+    }
+
+    function newAct(a, id) {
+      if (a === 'buyPack') { payPack = id; openPanel('pay'); }
+      else if (a === 'copy') copyText(id);
+      else if (a === 'sendOrder') sendOrder();
+      else if (a === 'adminOpen') { adminOk = false; openPanel('admin'); }
+      else if (a === 'adminLogin') {
+        if ($('adm-pw').value === ADMIN_PASS) { adminOk = true; renderPanel(); }
+        else { $('pay-err').textContent = 'Yanlış şifre.'; SFX.err(); }
+      }
+      else if (a === 'adminFilter') { adminFilter = id; renderPanel(); }
+      else if (a === 'adminRefresh') renderPanel();
+      else if (a === 'approve') decide(id, true);
+      else if (a === 'reject') decide(id, false);
+      else return false;
+      return true;
+    }
+
+    // ===== 16. GİRDİ YÖNETİMİ =====
+    addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT') return;
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); }
+      if (e.code === 'Escape') closeModal();
+    });
+    addEventListener('keyup', e => { keys[e.code] = false; });
+    addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+    function jump() {
+      if (ui.locked || game.menu || P.position.y > .01) return;
+      pl.vy = 8.5;
+      SFX.jump();
+    }
+
+    function jMove(e) {
+      const r = jz.getBoundingClientRect();
+      let dx = e.clientX - (r.left + r.width / 2);
+      let dy = e.clientY - (r.top + r.height / 2);
+      const m = 40;
+      const L = Math.hypot(dx, dy);
+      if (L > m) { dx *= m / L; dy *= m / L; }
+      jk.style.transform = `translate(${dx}px,${dy}px)`;
+      joyX = dx / m;
+      joyY = dy / m;
+    }
+
+    function jEnd() { joyId = null; joyX = joyY = 0; jk.style.transform = ''; }
+
+    jz.addEventListener('pointerdown', e => { if (!modal.hidden) return; joyId = e.pointerId; jz.setPointerCapture(e.pointerId); jMove(e); });
+    jz.addEventListener('pointermove', e => { if (e.pointerId === joyId) jMove(e); });
+    jz.addEventListener('pointerup', jEnd);
+    jz.addEventListener('pointercancel', jEnd);
+
+    cv.addEventListener('pointerdown', e => { if (!modal.hidden) return; dragId = e.pointerId; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (e.pointerId !== dragId) return;
+      cs.yaw -= (e.clientX - lx) * .0075;
+      cs.pitch = Math.min(1.15, Math.max(.18, cs.pitch + (e.clientY - ly) * .006));
+      lx = e.clientX;
+      ly = e.clientY;
+    });
+    const dEnd = e => { if (e.pointerId === dragId) dragId = null; };
+    cv.addEventListener('pointerup', dEnd);
+    cv.addEventListener('pointercancel', dEnd);
+    cv.addEventListener('wheel', e => { cs.dist = Math.min(16, Math.max(4.5, cs.dist + e.deltaY * .01)); }, { passive: true });
+
+    // ===== 17. HUD GÜNCELLEMESİ =====
+    let _lastHudKey = '';
+    function hud(force = false) {
+      const isl = currentIsland();
+      const fevKey = feverTimer > 0 ? `A${Math.ceil(feverTimer)}` : `I${Math.round((fever / FEVER_NEED) * 100)}`;
+      const dailyReady = (S.lastDailyDate || S.daily) !== today();
+      const qReady = dailyReady || QUESTS.some(q => !S.claimed.includes(q.id) && q.p() >= q.g);
+      const key = `${S.name}|${S.rebirths}|${Math.floor(S.z * 10)}|${S.krom}|${S.eq.length}|${S.slots}|${isl}|${fevKey}|${S.snd}|${qReady}|${S.starterPackBought}`;
+      if (!force && key === _lastHudKey) return;
+      _lastHudKey = key;
+
+      $('h-name').textContent = (S.rebirths > 0 ? `♻${S.rebirths} ` : '') + (S.name || 'Kral');
+      $('h-z').textContent = fmtShort(S.z);
+      $('h-krom').textContent = fmtKrom(S.krom);
+      $('h-pets').textContent = `🐾 ${S.eq.length}/${S.slots} Takılı`;
+      $('h-rate').textContent = `⚡ ${fmtShort(crystalGain())} Z / kristal`;
+      $('h-zone').textContent = ISLAND_LABEL[isl];
+      $('b-snd').querySelector('i').textContent = S.snd === false ? '🔇' : '🔊';
+
+      const spBtn = $('b-starter');
+      if (S.starterPackBought) {
+        spBtn.textContent = '✓ Başlangıç Paketi Alındı';
+        spBtn.classList.add('bought');
+      } else {
+        spBtn.textContent = '🎁 Başlangıç Paketi (10 TL)';
+        spBtn.classList.remove('bought');
+      }
+
+      const fp = $('h-fever-pill');
+      const fl = $('h-fever-lbl');
+      const fb = $('h-fever-bar');
+      if (feverTimer > 0) {
+        fp.classList.add('active');
+        feverVig.classList.add('active');
+        fl.textContent = `🔥 ${FEVER_MULT}x · ${Math.ceil(feverTimer)}s`;
+        fb.style.width = `${(feverTimer / FEVER_DURATION) * 100}%`;
+      } else {
+        fp.classList.remove('active');
+        feverVig.classList.remove('active');
+        const pct = Math.round((fever / FEVER_NEED) * 100);
+        fl.textContent = `🔥 ${pct}%`;
+        fb.style.width = `${pct}%`;
+      }
+      $('qdot').hidden = !qReady;
+    }
+
+    function addZ(n) { S.z += n; hud(true); }
+
+    function toast(m) {
+      const t = $('toast');
+      t.textContent = m;
+      t.classList.add('show');
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function refreshLock() { ui.locked = game.menu || !modal.hidden || !!eggA; }
+
+    // ===== 18. MODAL VE PANEL ŞABLONLARI =====
+    function openPanel(id) {
+      if (eggA) return;
+      if (id === 'gold') goldSel = [];
+      if (id === 'rainbow') rainbowSel = [];
+      if (id === 'inv') sellConfirmUid = null;
+      
+      panel = id;
+      $('m-title').textContent = {
+        inv: '🐾 Envanter & İndeks',
+        shop: '🛒 Market', miner: '⛏️ Z Miner', notes: '📖 Güncelleme Notları', guide: 'ℹ️ Nasıl Oynanır',
+        gamepass: '👑 Gamepass', pay: '🏦 Havale / EFT Ödeme', admin: '🔐 Admin Paneli',
+        gold: '✦ Altın Pet Makinesi',
+        rainbow: '🌈 Gökkuşağı Pet Makinesi',
+        golem: '🗿 Tüccar Golem (Krom)',
+        map: '🗺️ Adalar & Seyahat',
+        gate: '🔥 Cehennem Kapısı',
+        iceGate: '❄️ Buzul Kapısı',
+        starGate: '✨ Yıldız Bulutu Kapısı',
+        voidGate: '⬛ Krom Boşluğu Kapısı',
+        hellEgg: '🔥 Cehennem Yumurtası',
+        iceEgg: '❄️ Buzul Yumurtası',
+        starEgg: '✨ Yıldız Yumurtası',
+        voidEgg: '⬛ Krom Yumurtası',
+        quest: '🎯 Görevler & Seri',
+        rebirth: '♻️ Rebirth (Prestij)',
+        profile: '👤 Profil',
+        reveal: lastPets.length > 1 ? `🎉 ${lastPets.length} Yeni Pet!` : '🎉 Yeni Pet!'
+      }[id];
+      modal.hidden = false;
+      for (const k in keys) keys[k] = false;
+      joyX = joyY = 0;
+      jk.style.transform = '';
+      renderPanel();
+      refreshLock();
+    }
+
+    function closeModal() {
+      panel = null;
+      sellConfirmUid = null;
+      modal.hidden = true;
+      refreshLock();
+    }
+
+    function renderPanel() {
+      if (!panel) return;
+      mBody.innerHTML = {
+        inv: invH, shop: shopH, miner: minerH, notes: notesH, guide: guideH, gamepass: gamepassH, pay: payH, admin: adminH, gold: goldH, rainbow: rainbowH, golem: golemH,
+        map: mapH, gate: gateH, iceGate: iceGateH, starGate: starGateH, voidGate: voidGateH,
+        hellEgg: hellEggH, iceEgg: iceEggH, starEgg: starEggH, voidEgg: voidEggH,
+        quest: questH, rebirth: rebirthH, profile: profH, reveal: revH
+      }[panel]();
+      
+      hud(true);
+    }
+
+    function sync() {
+      syncPets();
+      updateGateVisual();
+      save();
+      renderPanel();
+      hud(true);
+    }
+
+    function tierBadge(tier, rName) {
+      if (rName === 'Ultra') return '<span class="badge ultra">Ultra · 10x Z</span>';
+      if (tier === 'rainbow') return `<span class="badge rb">🌈 Gökkuşağı (3.5x)</span>`;
+      if (tier === 'gold') return `<span class="badge">${rName} · ✦ Altın (1.7x)</span>`;
+      return `<span class="badge">${rName}</span>`;
+    }
+
+    function invH() {
+      const tabs = `<div class="tabs">
+        <button class="chip ${invTab === 'pets' ? 'on' : ''}" data-a="invTab" data-id="pets">🐾 Petlerim (${S.inv.length})</button>
+        <button class="chip ${invTab === 'index' ? 'on' : ''}" data-a="invTab" data-id="index">📘 İndeks (${uniqueIndexCount()}/${Object.keys(PETS).length})</button>
+      </div>`;
+
+      if (invTab === 'index') {
+        const uCnt = uniqueIndexCount();
+        const bFlat = indexBonusFlat();
+        const msText = INDEX_MILESTONES.map(m => `${uCnt >= m ? '✅' : '🔒'} ${m}`).join(' · ');
+        const cards = Object.entries(PETS).map(([id, d]) => {
+          const r = RAR[d.r];
+          const rec = (S.index || {})[id] || {};
+          const gotAny = rec.normal || rec.gold || rec.rainbow;
+          return `<div class="card2 ${gotAny ? '' : 'locked'}" style="--c:${r[1]}">
+            <span class="badge">${r[0]}</span>
+            <b>${gotAny ? d.n : '???'}${d.r === 'ultra' ? ' · 10x Z' : ''}</b>
+            <small>${gotAny ? `⚡ +${fmtZ(d.b * 0.5)} Z · ${ABT[d.a[0]]}` : 'Henüz keşfedilmedi'}</small>
+            <div class="idx-dots">
+              <span class="idx-dot ${rec.normal ? 'got' : ''}">N</span>
+              <span class="idx-dot ${rec.gold ? 'got-g' : ''}">A</span>
+              <span class="idx-dot ${rec.rainbow ? 'got-r' : ''}">G</span>
+            </div>
+          </div>`;
+        }).join('');
+        return tabs + `<p class="tip">Her keşfettiğin yeni pet türü kalıcı sabit bonus kazandırır.<br>Mevcut İndeks Bonusu: <b>+${fmtZ(bFlat)} Z / kristal</b><br>Kilometre taşları (+0.25 Z her biri): ${msText}</p><div class="grid">${cards}</div>`;
+      }
+
+      const filtered = S.inv.filter(i => invFilter === 'all' || getTier(i) === invFilter);
+      const list = [...filtered].sort((a, b) =>
+        S.sort === 'rar'
+          ? (RK.indexOf(PETS[b.id].r) - RK.indexOf(PETS[a.id].r)) || petFlatBonus(b) - petFlatBonus(a)
+          : petFlatBonus(b) - petFlatBonus(a)
+      );
+
+      let confirmBanner = '';
+      if (sellConfirmUid) {
+        const target = S.inv.find(i => i.uid === sellConfirmUid);
+        if (target && !S.eq.includes(target.uid) && !target.locked) {
+          const sv = petSellValue(target);
+          confirmBanner = `<div class="warn-box">
+            <b>${PETS[target.id].n}</b> petini satmak istediğine emin misin?<br>
+            Temel değer: ${fmtShort(petBaseValue(target))} Z → <b>-%30 satış kesintisi</b> ile alacağın: <b>+${fmtShort(sv)} Z</b>
+            <div class="card-actions" style="margin-top:8px">
+              <button class="btn xs danger" data-a="sellConfirm" data-id="${target.uid}">Evet, Sat (+${fmtShort(sv)} Z)</button>
+              <button class="btn xs ghost" data-a="sellCancel">Vazgeç</button>
+            </div>
+          </div>`;
+        } else { sellConfirmUid = null; }
+      }
+
+      const filterChips = `<div class="tabs" style="margin-bottom:8px">
+        <button class="chip ${invFilter === 'all' ? 'on' : ''}" data-a="filter" data-id="all">Tümü</button>
+        <button class="chip ${invFilter === 'normal' ? 'on' : ''}" data-a="filter" data-id="normal">Normal</button>
+        <button class="chip ${invFilter === 'gold' ? 'on' : ''}" data-a="filter" data-id="gold">Altın</button>
+        <button class="chip ${invFilter === 'rainbow' ? 'on' : ''}" data-a="filter" data-id="rainbow">Gökkuşağı</button>
+      </div>`;
+
+      let h = tabs + confirmBanner
+        + `<div class="row"><b>Takılı ${S.eq.length}/${S.slots}</b><button class="btn sm" data-a="best">En İyileri Tak</button></div>`
+        + filterChips
+        + `<div class="row"><span class="tip" style="margin:0">Sırala:</span><div><button class="chip ${S.sort === 'mult' ? 'on' : ''}" data-a="sort" data-id="mult">Katkı</button> <button class="chip ${S.sort === 'rar' ? 'on' : ''}" data-a="sort" data-id="rar">Nadirlik</button></div></div>`;
+
+      if (!list.length) return h + `<p class="empty">${S.inv.length ? 'Bu filtreye uygun pet yok.' : 'Henüz petin yok. Adadaki Market alanına gidip bir yumurta aç!'}</p>`;
+      return h + `<div class="grid">${list.map(i => {
+        const d = PETS[i.id];
+        const r = RAR[d.r];
+        const tier = getTier(i);
+        const on = S.eq.includes(i.uid);
+        const isLocked = Boolean(i.locked);
+        const sv = petSellValue(i);
+        const canSell = !on && !isLocked;
+        return `<div class="card2 ${on ? 'on' : ''} ${tier === 'rainbow' ? 'rainbow-card' : ''}" style="--c:${r[1]}">
+          <div class="card-top">
+            ${tierBadge(tier, r[0])}
+            <button class="lock-btn ${isLocked ? 'is-locked' : ''}" data-a="toggleLock" data-id="${i.uid}" title="${isLocked ? 'Kilidi aç' : 'Kilitle'}">${isLocked ? '🔒' : '🔓'}</button>
+          </div>
+          <b>${d.n}</b>
+          <small>⚡ +${fmtZ(petFlatBonus(i))} Z / kristal<br>${ABT[d.a[0]]}: ${fmtAb(d.a, tier)}</small>
+          <div class="card-actions">
+            <button class="btn xs ${on ? 'ghost' : ''}" data-a="equip" data-id="${i.uid}">${on ? 'ÇIKAR' : 'TAK'}</button>
+            <button class="btn xs ${canSell ? 'danger' : 'off'}" data-a="sellAsk" data-id="${i.uid}" title="Satışta -%30 satış kesintisi uygulanır">${canSell ? `Sat (+${fmtShort(sv)} Z)` : (isLocked ? '🔒 Kilitli' : 'Takılı')}</button>
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    function minerH() {
+      const level = S.zMinerLevel;
+      const next = Z_MINER_LEVELS[level + 1];
+      const gain = Z_MINER_LEVELS[level].gain;
+      return `<p class="tip">Ana Ada dahil bütün adalarda, oyun açıkken her 5 saniyede otomatik Z üretir. Rebirth sonrası seviye korunur.</p>
+        <div class="item"><div><b>⛏️ Seviye ${level}/5</b><small>+${gain} Z / 5 sn · ${gain * 12} Z / dakika<br>Toplam üretilen: ${fmtZ(S.zMinerBank)} Z</small></div></div>
+        <div class="bar"><i id="miner-progress" style="width:${Math.round(minerElapsed / 5 * 100)}%"></i></div>
+        <p class="tip" id="miner-countdown">Sonraki üretim: ${(5 - minerElapsed).toFixed(1)} sn</p>
+        ${next ? `<button class="btn big ${S.z < next.cost ? 'off' : ''}" data-a="upgradeMiner">${level ? 'Yükselt' : 'Satın Al'} · ${fmtZ(next.cost)} Z → +${next.gain} Z / 5 sn</button>` : '<div class="badge">MAKSİMUM SEVİYE</div>'}`;
+    }
+    function notesH() { return `<p class="tip">v0.9.3.2: Modern ana menü, Tüccar Golem’de %35 indirim, %20 hızlı Krom Damarı yenilenmesi ve beş seviyeli pasif Z Miner.</p>`; }
+    function guideH() { return `<p class="tip">WASD / yön tuşları: hareket · Boşluk: zıplama · Sürükle: kamera · Mobilde joystick ve ZIPLA düğmesi.<br><br>Sunucu Kur ile oda oluştur, oda kodunu arkadaşına gönder. Kod ile Katıl seçeneğiyle aynı odaya gir.<br><br>Z Miner, oyun açıkken her 5 saniyede Z üretir. Krom yalnızca 5. Adadaki nadir damarlardan toplanır.</p>`; }
+    let minerElapsed = 0;
+    function upgradeMiner() {
+      const next = Z_MINER_LEVELS[S.zMinerLevel + 1];
+      if (!next) return;
+      if (S.z < next.cost) return toast('Yetersiz Z!');
+      S.z -= next.cost;
+      S.zMinerLevel++;
+      updateMinerVisual();
+      SFX.level(); sync();
+    }
+    function shopH() {
+      const eggs = SHOP_EGGS.map(k => {
+        const e = EGGS[k];
+        return `<div class="item" style="--c:${hex(e.c)}">
+          <span class="egg-ico"></span>
+          <div><b>${e.n}</b>${renderOddsHtml(e)}</div>
+          <div class="btn-group">
+            <button class="btn sm ${S.z < e.p ? 'off' : ''}" data-a="egg" data-id="${k}">x1 · ${fmtShort(e.p)} Z</button>
+            <button class="btn sm ${S.z < e.p * 3 ? 'off' : ''}" data-a="egg3" data-id="${k}">x3 · ${fmtShort(e.p * 3)} Z</button>
+          </div>
+        </div>`;
+      }).join('');
+      const c = SLOT_COST[S.slots];
+      const spOffer = !S.starterPackBought
+        ? `<div class="item" style="border-color:#fde047;background:rgba(76,29,149,.35)"><div><b>🎁 Başlangıç Paketi (10,00 TL)</b><small>3x Gökkuşağı Buzul Tilkisi · 3.5x Güç</small></div><button class="btn sm pay" data-a="openStarter">İncele</button></div>`
+        : '';
+      return `<div class="item"><div><b>⛏️ Z Miner</b><small>5 seviyeli pasif Z üretimi</small></div><button class="btn sm" data-a="openMiner">Aç</button></div><p class="tip">Ana Ada Marketi! <span class="odd-check">✓</span> işareti İndeks'te açtığın petleri gösterir.</p>${spOffer}${eggs}<div class="item"><div><b>Pet Yuvası: ${S.slots}/8</b><small>${c ? `Yeni yuva için ${fmtShort(c)} Z` : 'En fazla yuva açıldı'}</small></div>${c ? `<button class="btn sm ${S.z < c ? 'off' : ''}" data-a="slot">Yuva Aç</button>` : ''}</div>`;
+    }
+
+    function findAutoCraftGroup(tier, need) {
+      const map = new Map();
+      for (const i of S.inv) {
+        if (getTier(i) !== tier || i.locked) continue;
+        if (!map.has(i.id)) map.set(i.id, []);
+        map.get(i.id).push(i.uid);
+        if (map.get(i.id).length >= need) return { petId: i.id, uids: map.get(i.id).slice(0, need) };
+      }
+      return null;
+    }
+
+    function goldH() {
+      const normals = S.inv.filter(i => getTier(i) === 'normal');
+      const selectedPetId = goldSel.length ? (S.inv.find(i => i.uid === goldSel[0]) || {}).id : null;
+      const canForge = goldSel.length === 3;
+      const autoGrp = findAutoCraftGroup('normal', 3);
+      let h = `<p class="tip"><b>3 tane aynı normal</b> kilitsiz peti seçerek <b>Altın</b> varyasyonuna (1.7x sabit katkı) dönüştür! 🔒 Kilitli petler seçilemez.</p>`
+            + `<div class="row"><b>Seçili: ${goldSel.length}/3${selectedPetId ? ` (${PETS[selectedPetId].n})` : ''}</b><div class="btn-group"><button class="btn sm ${autoGrp ? '' : 'off'}" data-a="quickGold">⚡ Hızlı Üret</button><button class="btn sm ${canForge ? 'gold' : 'off'}" data-a="forgeGold">Altına Dönüştür</button></div></div>`;
+      if (!normals.length) return h + `<p class="empty">Dönüştürülebilecek normal petin yok.</p>`;
+      return h + `<div class="grid">${normals.map(i => {
+        const d = PETS[i.id], r = RAR[d.r], sel = goldSel.includes(i.uid), isLocked = Boolean(i.locked);
+        return `<div class="card2 pick ${sel ? 'sel' : ''} ${isLocked ? 'locked' : ''}" style="--c:${r[1]}" data-a="pickGold" data-id="${i.uid}">
+          <div class="card-top"><span class="badge">${r[0]}</span>${isLocked ? '<span>🔒</span>' : ''}</div>
+          <b>${d.n}</b>
+          <small>+${fmtZ(petFlatBonus(i))} Z → +${fmtZ(d.b * 0.5 * TIER_ADD_FACTOR.gold)} Z</small>
+          <small>${isLocked ? 'Kilitli (seçilemez)' : (sel ? '✓ Seçildi' : 'Seçmek için dokun')}</small>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    function rainbowH() {
+      const golds = S.inv.filter(i => getTier(i) === 'gold');
+      const selectedPetId = rainbowSel.length ? (S.inv.find(i => i.uid === rainbowSel[0]) || {}).id : null;
+      const canForge = rainbowSel.length === 5;
+      const autoGrp = findAutoCraftGroup('gold', 5);
+      let h = `<p class="tip"><b>5 tane aynı Altın</b> kilitsiz peti seçerek canlı renk değiştiren <b>Gökkuşağı</b> pete (<b>3.5x</b> sabit katkı) dönüştür! 🔒 Kilitli petler seçilemez.</p>`
+            + `<div class="row"><b>Seçili: ${rainbowSel.length}/5${selectedPetId ? ` (${PETS[selectedPetId].n})` : ''}</b><div class="btn-group"><button class="btn sm ${autoGrp ? '' : 'off'}" data-a="quickRainbow">⚡ Hızlı Üret</button><button class="btn sm ${canForge ? 'rainbow' : 'off'}" data-a="forgeRainbow">Gökkuşağı Üret</button></div></div>`;
+      if (!golds.length) return h + `<p class="empty">Henüz Altın petin yok. Önce Altın Pet Makinesi'nde 3 normal peti birleştir.</p>`;
+      return h + `<div class="grid">${golds.map(i => {
+        const d = PETS[i.id], r = RAR[d.r], sel = rainbowSel.includes(i.uid), isLocked = Boolean(i.locked);
+        return `<div class="card2 pick ${sel ? 'sel-rb' : ''} ${isLocked ? 'locked' : ''}" style="--c:#facc15" data-a="pickRainbow" data-id="${i.uid}">
+          <div class="card-top"><span class="badge">${r[0]} · ✦ Altın</span>${isLocked ? '<span>🔒</span>' : ''}</div>
+          <b>${d.n}</b>
+          <small>+${fmtZ(petFlatBonus(i))} Z → +${fmtZ(d.b * 0.5 * TIER_ADD_FACTOR.rainbow)} Z</small>
+          <small>${isLocked ? 'Kilitli (seçilemez)' : (sel ? '🌈 Seçildi' : 'Seçmek için dokun')}</small>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    function golemH() {
+      const header = `<div class="krom-box">
+        <span class="krom-ico" style="width:28px;height:28px"></span>
+        <div>
+          <b>Krom Bakiyen: ${fmtKrom(S.krom)} Krom</b><br>
+          <small>Krom yalnızca 5. Ada (Krom Boşluğu) içindeki nadir Krom Damarlarından (0,02 – 0,05) kazanılır.</small>
+        </div>
+      </div>
+      <p class="tip">Cehennem Adası'ndaki <b>Tüccar Golem</b>, yalnızca <b>3. (Buzul)</b> ve <b>4. (Yıldız Bulutu)</b> adadaki petlerin eşsiz <b>Gökkuşağı (3.5x)</b> versiyonlarını satar.</p>`;
+
+      const cards = GOLEM_OFFERS.map(off => {
+        const d = PETS[off.id];
+        const r = RAR[d.r];
+        const canBuy = S.krom >= off.price;
+        const power = Number((d.b * 0.5 * TIER_ADD_FACTOR.rainbow).toFixed(2));
+        return `<div class="card2 rainbow-card" style="--c:${r[1]}">
+          <div class="card-top">
+            <span class="badge rb">🌈 Gökkuşağı (3.5x)</span>
+          </div>
+          <b>${d.n}</b>
+          <span class="badge" style="--c:#4ade80">-%35 İndirim</span><small><s>${fmtKrom(off.oldPrice)} Krom</s> → <b>${fmtKrom(off.price)} Krom</b></small><small>${off.island}<br>⚡ +${fmtZ(power)} Z / kristal<br>${ABT[d.a[0]]}: ${fmtAb(d.a, 'rainbow')}</small>
+          <button class="btn sm ${canBuy ? 'krom' : 'off'}" style="width:100%;margin-top:4px" data-a="buyGolem" data-id="${off.id}">${fmtKrom(off.price)} Krom</button>
+        </div>`;
+      }).join('');
+
+      return header + `<div class="grid">${cards}</div>`;
+    }
+
+    function mapH() {
+      const list = [
+        { k: 'main', name: '🏝️ Ana Ada', mult: '+0 Z', unlocked: true, cost: 0, desc: 'Market, Altın ve Gökkuşağı Makineleri' },
+        { k: 'hell', name: '🔥 Cehennem Adası', mult: '+0.5 Z', unlocked: S.hellUnlocked, cost: HELL_COST, desc: 'Genişletilmiş batı alanı, Tüccar Golem ve Cehennem Yumurtası' },
+        { k: 'ice',  name: '❄️ Buzul Adası', mult: '+1 Z', unlocked: S.iceUnlocked, cost: ICE_COST, desc: '+%10 kristal spawn hızı ve 2.25K Z Buzul Yumurtası' },
+        { k: 'star', name: '✨ Yıldız Bulutu Adası', mult: '+2 Z', unlocked: S.starUnlocked, cost: STAR_COST, desc: 'Kozmik sütunlar ve Yıldız Yumurtası (Cehennem gerekir)' },
+        { k: 'void', name: '⬛ Krom Boşluğu', mult: '+3.5 Z', unlocked: S.voidUnlocked, cost: VOID_COST, desc: 'Nadir Krom Damarları (tek Krom kaynağı) ve 120K Z Krom Yumurtası' }
+      ];
+      return `<p class="tip">Kilidi açık adalara tek dokunuşla ışınlanabilirsin!</p>` + list.map(a => {
+        let btn = '';
+        if (a.unlocked) btn = `<button class="btn sm" data-a="tp" data-id="${a.k}">Işınlan</button>`;
+        else if (a.k === 'star' && !S.hellUnlocked) btn = `<button class="btn sm off">Önce Cehennem</button>`;
+        else if (a.k === 'void' && !S.starUnlocked) btn = `<button class="btn sm off">Önce Yıldız</button>`;
+        else btn = `<button class="btn sm ${S.z >= a.cost ? 'gold' : 'off'}" data-a="unlockFromMap" data-id="${a.k}">${fmtShort(a.cost)} Z Aç</button>`;
+        return `<div class="item"><div><b>${a.name} · ${a.mult}</b><small>${a.desc}</small></div>${btn}</div>`;
+      }).join('');
+    }
+
+    function gateH() {
+      return `<div class="reveal" style="--c:#ef4444"><div class="orb"></div><b>Cehennem Adası (+0.5 Z)</b><p class="tip">Köprüden geçip <b>Cehennem</b> adasına girmek için <b>${fmtShort(HELL_COST)} Z</b> ödemelisin.<br>İçeride lav temalı arazi, batıdaki <b>Tüccar Golem</b> ve <b>Cehennem Yumurtası</b> seni bekliyor.</p><button class="btn hell big ${S.z < HELL_COST ? 'off' : ''}" data-a="unlockHell">${S.z >= HELL_COST ? '1K Z Öde ve Kapıyı Aç' : `Yetersiz (${fmtShort(HELL_COST - S.z)} Z daha gerekli)`}</button></div>`;
+    }
+
+    function iceGateH() {
+      return `<div class="reveal" style="--c:#5b7a94"><div class="orb"></div><b>Buzul Adası (+1 Z)</b><p class="tip">Arduvaz köprüden geçip <b>Buzul Adası</b>'na girmek için <b>${fmtShort(ICE_COST)} Z</b> ödemelisin.<br>Kristaller +%10 daha hızlı yenilenir ve <b>Buzul Yumurtası 2.25K Z</b>!</p><button class="btn ice big ${S.z < ICE_COST ? 'off' : ''}" data-a="unlockIce">${S.z >= ICE_COST ? '5K Z Öde ve Kapıyı Aç' : `Yetersiz (${fmtShort(ICE_COST - S.z)} Z daha gerekli)`}</button></div>`;
+    }
+
+    function starGateH() {
+      const needHell = !S.hellUnlocked;
+      return `<div class="reveal" style="--c:#a855f7"><div class="orb"></div><b>Yıldız Bulutu Adası (+2 Z)</b><p class="tip">Altın/nebula köprüsünden geçmek için <b>${fmtShort(STAR_COST)} Z</b> ödemelisin.${needHell ? '<br><b>Önce Cehennem Adası açılmalı!</b>' : ''}</p><button class="btn star big ${S.z < STAR_COST || needHell ? 'off' : ''}" data-a="unlockStar">${needHell ? 'Önce Cehennem Adası Açılmalı' : (S.z >= STAR_COST ? '25K Z Öde ve Kapıyı Aç' : `Yetersiz (${fmtShort(STAR_COST - S.z)} Z daha gerekli)`)}</button></div>`;
+    }
+
+    function voidGateH() {
+      const needStar = !S.starUnlocked;
+      return `<div class="reveal" style="--c:#94a3b8"><div class="orb"></div><b>Krom Boşluğu (+3.5 Z)</b><p class="tip">Obsidyen köprüsünden geçip <b>5. Adaya</b> girmek için <b>${fmtShort(VOID_COST)} Z</b> ödemelisin.<br>Nadir <b>Krom Damarları</b> yalnızca bu adada çıkar!${needStar ? '<br><b>Önce Yıldız Bulutu Adası açılmalı!</b>' : ''}</p><button class="btn void big ${S.z < VOID_COST || needStar ? 'off' : ''}" data-a="unlockVoid">${needStar ? 'Önce Yıldız Adası Açılmalı' : (S.z >= VOID_COST ? '150K Z Öde ve Kapıyı Aç' : `Yetersiz (${fmtShort(VOID_COST - S.z)} Z daha gerekli)`)}</button></div>`;
+    }
+
+    function islandEggH(key, cls, descExtra) {
+      const e = EGGS[key];
+      return `<div class="reveal" style="--c:${hex(e.c)}">
+        <div class="orb"></div>
+        <b>${e.n}</b>
+        <p class="tip" style="margin-bottom:4px">${descExtra} (<span class="odd-check">✓</span> İndeks'te açık)</p>
+        <div style="width:100%;display:flex;justify-content:center;margin-bottom:10px">${renderOddsHtml(e)}</div>
+        <div class="btn-group" style="justify-content:center;width:100%">
+          <button class="btn ${cls} ${S.z < e.p ? 'off' : ''}" data-a="egg" data-id="${key}">x1 · ${fmtShort(e.p)} Z</button>
+          <button class="btn ${cls} ${S.z < e.p * 3 ? 'off' : ''}" data-a="egg3" data-id="${key}">x3 · ${fmtShort(e.p * 3)} Z</button>
+        </div>
+      </div>`;
+    }
+
+    const hellEggH = () => islandEggH('cehennem', 'hell', 'Cehennem Adası özel yumurtası');
+    const iceEggH  = () => islandEggH('buzul', 'ice', 'Buzul Adası özel yumurtası');
+    const starEggH = () => islandEggH('yildiz', 'star', 'Yıldız Bulutu Adası özel yumurtası');
+    const voidEggH = () => islandEggH('krom', 'void', 'Krom Boşluğu (5. Ada) özel yumurtası');
+
+    function questH() {
+      const last = S.lastDailyDate || S.daily;
+      const can = last !== today();
+      const curStreak = can
+        ? (last === yesterday() ? (S.streak % 7) + 1 : 1)
+        : Math.max(1, ((S.streak - 1) % 7) + 1);
+      const rewardAmt = STREAK_REWARDS[curStreak - 1];
+      const streakHtml = `<div class="streak-grid">${STREAK_REWARDS.map((r, idx) => {
+        const day = idx + 1;
+        const done = (!can && day <= curStreak) || (can && day < curStreak);
+        const now = can && day === curStreak;
+        return `<div class="s-day ${done ? 'done' : ''} ${now ? 'now' : ''}">G${day}<br>${r}Z</div>`;
+      }).join('')}</div>`;
+
+      return `<div class="item"><div><b>7 Günlük Giriş Serisi (Gün ${curStreak}/7)</b><small>${can ? `Bugünkü ödülün hazır: +${fmtShort(rewardAmt)} Z` : 'Bugünkü ödül alındı, yarın gelip seriyi sürdür!'}</small>${streakHtml}</div><button class="btn sm ${can ? 'gold' : 'off'}" data-a="daily">+${fmtShort(rewardAmt)} Z</button></div>`
+        + QUESTS.map(q => {
+          const p = Math.min(q.g, q.p());
+          const cl = S.claimed.includes(q.id);
+          const ok = p >= q.g && !cl;
+          return `<div class="item"><div><b>${q.t}</b><div class="bar"><i style="width:${p / q.g * 100}%"></i></div><small>${p}/${q.g}</small></div><button class="btn sm ${ok ? '' : 'off'}" data-a="claim" data-id="${q.id}">${cl ? '✓ Alındı' : `+${fmtShort(q.r)} Z`}</button></div>`;
+        }).join('');
+    }
+
+    function rebirthH() {
+      const cost = rebirthCost();
+      const can = S.z >= cost;
+      return `<div class="reveal" style="--c:#2dd4bf">
+        <div class="orb"></div>
+        <b>Rebirth #${S.rebirths + 1}</b>
+        <p class="tip">
+          Mevcut Rebirth: <b>${S.rebirths}</b> (Kalıcı katkı: <b>+${fmtZ(rebirthBonusFlat())} Z / kristal</b>)<br>
+          Gerekli bakiye: <b>${fmtShort(cost)} Z</b><br><br>
+          ✅ <b>Kazanırsın:</b> Kalıcı <b>+0.5 Z / kristal</b> ve <b>+1 Pet Yuvası</b> (maks. 8)<br>
+          🔒 <b>Korunur:</b> Z Miner seviyesi, tüm petlerin, kilitlerin, Altın/Gökkuşağı koleksiyonun, Krom ve İndeks ilerlemen!<br>
+          🔄 <b>Sıfırlanır:</b> Z bakiyen ve ada kilitleri.
+        </p>
+        <button class="btn big ${can ? 'rainbow' : 'off'}" data-a="doRebirth">${can ? 'Rebirth Yap (+0.5 Z)' : `Yetersiz (${fmtShort(cost - S.z)} Z daha lazım)`}</button>
+      </div>`;
+    }
+
+    function profH() {
+      return `<p class="tip">The Pet King Simulator · <b>${VERSION}</b></p><div class="row"><input id="nm" maxlength="16" value="${esc(S.name)}"><button class="btn sm" data-a="rename">Kaydet</button></div><p class="tip">Toplanan kristal: ${S.collected.toLocaleString('tr-TR')} · Açılan yumurta: ${S.eggs}<br>Krom: ${fmtKrom(S.krom)} (Toplanan Damar: ${S.kromShards || 0})<br>Rebirth: ${S.rebirths} (+${fmtZ(rebirthBonusFlat())} Z) · İndeks: ${uniqueIndexCount()}/${Object.keys(PETS).length} (+${fmtZ(indexBonusFlat())} Z)<br>Adalar: Cehennem ${S.hellUnlocked ? '✅' : '🔒'} · Buzul ${S.iceUnlocked ? '✅' : '🔒'} · Yıldız ${S.starUnlocked ? '✅' : '🔒'} · Krom Boşluğu ${S.voidUnlocked ? '✅' : '🔒'}</p><button class="btn ghost big" data-a="resetAsk">Kaydı Sıfırla</button><button class="admin-link" data-a="adminOpen">Admin Paneli</button>`;
+    }
+
+    function revH() {
+      if (lastPets.length > 1) {
+        return `<div class="grid">${lastPets.map(it => {
+          const d = PETS[it.id], r = RAR[d.r], tier = getTier(it);
+          return `<div class="card2 ${tier === 'rainbow' ? 'rainbow-card' : ''}" style="--c:${r[1]}">${tierBadge(tier, r[0])}<b>${d.n}</b><small>⚡ +${fmtZ(petFlatBonus(it))} Z<br>${ABT[d.a[0]]}: ${fmtAb(d.a, tier)}</small></div>`;
+        }).join('')}</div><div class="row" style="margin-top:14px;justify-content:center"><button class="btn" data-a="bestClose">En İyileri Tak</button><button class="btn ghost" data-a="close">Harika!</button></div>`;
+      }
+      const i = lastPets[0], d = PETS[i.id], r = RAR[d.r], tier = getTier(i);
+      return `<div class="reveal" style="--c:${r[1]}"><div class="orb"></div><b>${d.n}</b>${tierBadge(tier, r[0])}<p class="tip">⚡ +${fmtZ(petFlatBonus(i))} Z / kristal · ${ABT[d.a[0]]}: ${fmtAb(d.a, tier)}</p>${S.eq.length < S.slots ? '<button class="btn" data-a="takeNew">TAK</button>' : '<p class="tip">Yuvan dolu. Envanterden değiştirebilirsin.</p>'}<button class="btn ghost" data-a="close">Harika!</button></div>`;
+    }
+
+    // ===== 19. AKSİYONLAR VE ETKİLEŞİMLER =====
+    function toggleEq(u) {
+      if (S.eq.includes(u)) S.eq = S.eq.filter(x => x !== u);
+      else if (S.eq.length >= S.slots) { toast('Pet yuvası dolu! Önce bir peti çıkar.'); SFX.err(); return; }
+      else { S.eq.push(u); S.q.equip = Math.max(S.q.equip, S.eq.length); }
+      sync();
+    }
+
+    function toggleLock(uid) {
+      const it = S.inv.find(i => i.uid === uid);
+      if (!it) return;
+      it.locked = !it.locked;
+      if (sellConfirmUid === uid && it.locked) sellConfirmUid = null;
+      toast(it.locked ? `🔒 ${PETS[it.id].n} kilitlendi.` : `🔓 ${PETS[it.id].n} kilidi açıldı.`);
+      save();
+      renderPanel();
+    }
+
+    function sellAsk(uid) {
+      const it = S.inv.find(i => i.uid === uid);
+      if (!it) return;
+      if (S.eq.includes(uid)) { toast('Takılı pet satılamaz! Önce çıkar.'); SFX.err(); return; }
+      if (it.locked) { toast('Kilitli pet satılamaz! Önce kilidini aç.'); SFX.err(); return; }
+      sellConfirmUid = uid;
+      renderPanel();
+    }
+
+    function sellConfirm(uid) {
+      const it = S.inv.find(i => i.uid === uid);
+      sellConfirmUid = null;
+      if (!it || S.eq.includes(uid) || it.locked) { toast('Bu pet satılamaz.'); SFX.err(); return; }
+      const gain = petSellValue(it);
+      S.inv = S.inv.filter(i => i.uid !== uid);
+      S.z += gain;
+      toast(`${PETS[it.id].n} satıldı (-%30 satış kesintisi): +${fmtShort(gain)} Z`);
+      SFX.buy();
+      sync();
+    }
+
+    function equipBest() {
+      S.eq = [...S.inv].sort((a, b) => (b.id === 'yobaz_baba') - (a.id === 'yobaz_baba') || petFlatBonus(b) - petFlatBonus(a)).slice(0, S.slots).map(i => i.uid);
+      S.q.equip = Math.max(S.q.equip, S.eq.length);
+      toast('En güçlü petler takıldı ✓');
+      SFX.buy();
+      sync();
+    }
+
+    function pickGold(uid) {
+      const item = S.inv.find(i => i.uid === uid && getTier(i) === 'normal');
+      if (!item) return;
+      if (item.locked) { toast('Kilitli pet birleştirilemez! Önce kilidini aç.'); SFX.err(); return; }
+      if (goldSel.includes(uid)) goldSel = goldSel.filter(x => x !== uid);
+      else {
+        if (goldSel.length > 0) {
+          const first = S.inv.find(i => i.uid === goldSel[0]);
+          if (first && first.id !== item.id) { toast('3 aynı normal petten seçmelisin!'); SFX.err(); return; }
+        }
+        if (goldSel.length >= 3) { toast('En fazla 3 pet seçebilirsin.'); return; }
+        goldSel.push(uid);
+      }
+      renderPanel();
+    }
+
+    function quickGold() {
+      const grp = findAutoCraftGroup('normal', 3);
+      if (!grp) { toast('Uygun 3 aynı kilitsiz normal pet bulunamadı.'); SFX.err(); return; }
+      goldSel = grp.uids;
+      forgeGold();
+    }
+
+    function forgeGold() {
+      if (goldSel.length !== 3) { toast('3 tane aynı normal pet seçmelisin.'); SFX.err(); return; }
+      const chosen = goldSel.map(u => S.inv.find(i => i.uid === u && getTier(i) === 'normal' && !i.locked)).filter(Boolean);
+      if (chosen.length !== 3 || !chosen.every(i => i.id === chosen[0].id)) { toast('Seçilen petler kilitsiz ve aynı türde olmalı!'); SFX.err(); return; }
+      const petId = chosen[0].id;
+      S.inv = S.inv.filter(i => !goldSel.includes(i.uid));
+      S.eq = S.eq.filter(u => !goldSel.includes(u));
+      const goldPet = { uid: nid(), id: petId, tier: 'gold', gold: true, rainbow: false, locked: false };
+      S.inv.push(goldPet);
+      recordIndex(petId, 'gold');
+      S.q.gold = (S.q.gold || 0) + 1;
+      goldSel = [];
+      lastPets = [goldPet];
+      toast(`✦ ${PETS[petId].n} Altın oldu! (1.7x katkı)`);
+      SFX.level();
+      sync();
+      openPanel('reveal');
+    }
+
+    function pickRainbow(uid) {
+      const item = S.inv.find(i => i.uid === uid && getTier(i) === 'gold');
+      if (!item) return;
+      if (item.locked) { toast('Kilitli pet birleştirilemez! Önce kilidini aç.'); SFX.err(); return; }
+      if (rainbowSel.includes(uid)) rainbowSel = rainbowSel.filter(x => x !== uid);
+      else {
+        if (rainbowSel.length > 0) {
+          const first = S.inv.find(i => i.uid === rainbowSel[0]);
+          if (first && first.id !== item.id) { toast('5 aynı Altın petten seçmelisin!'); SFX.err(); return; }
+        }
+        if (rainbowSel.length >= 5) { toast('En fazla 5 pet seçebilirsin.'); return; }
+        rainbowSel.push(uid);
+      }
+      renderPanel();
+    }
+
+    function quickRainbow() {
+      const grp = findAutoCraftGroup('gold', 5);
+      if (!grp) { toast('Uygun 5 aynı kilitsiz Altın pet bulunamadı.'); SFX.err(); return; }
+      rainbowSel = grp.uids;
+      forgeRainbow();
+    }
+
+    function forgeRainbow() {
+      if (rainbowSel.length !== 5) { toast('5 tane aynı Altın pet seçmelisin.'); SFX.err(); return; }
+      const chosen = rainbowSel.map(u => S.inv.find(i => i.uid === u && getTier(i) === 'gold' && !i.locked)).filter(Boolean);
+      if (chosen.length !== 5 || !chosen.every(i => i.id === chosen[0].id)) { toast('Seçilen petler kilitsiz ve aynı türde olmalı!'); SFX.err(); return; }
+      const petId = chosen[0].id;
+      S.inv = S.inv.filter(i => !rainbowSel.includes(i.uid));
+      S.eq = S.eq.filter(u => !rainbowSel.includes(u));
+      const rbPet = { uid: nid(), id: petId, tier: 'rainbow', gold: false, rainbow: true, locked: false };
+      S.inv.push(rbPet);
+      recordIndex(petId, 'rainbow');
+      S.q.rainbow = (S.q.rainbow || 0) + 1;
+      rainbowSel = [];
+      lastPets = [rbPet];
+      toast(`🌈 ${PETS[petId].n} Gökkuşağı oldu! (3.5x katkı)`);
+      SFX.fever();
+      sync();
+      openPanel('reveal');
+    }
+
+    function buyGolem(petId) {
+      const offer = GOLEM_OFFERS.find(o => o.id === petId);
+      if (!offer) return;
+      if (S.krom < offer.price) {
+        toast('Yetersiz Krom! Kromu yalnızca 5. Adadaki nadir Krom Damarlarından kazanabilirsin.');
+        SFX.err();
+        return;
+      }
+      S.krom = Number((S.krom - offer.price).toFixed(2));
+      const rbPet = { uid: nid(), id: petId, tier: 'rainbow', gold: false, rainbow: true, locked: false };
+      S.inv.push(rbPet);
+      recordIndex(petId, 'rainbow');
+      lastPets = [rbPet];
+      toast(`🌈 Tüccar Golem'den ${PETS[petId].n} (Gökkuşağı) alındı!`);
+      SFX.fever();
+      sync();
+      openPanel('reveal');
+    }
+
+    function unlockIsland(key) {
+      if (key === 'hell') {
+        if (S.hellUnlocked) return closeModal();
+        if (S.z < HELL_COST) { toast(`Yetersiz kristal! ${fmtShort(HELL_COST - S.z)} Z daha lazım`); SFX.err(); return; }
+        S.z -= HELL_COST; S.hellUnlocked = true;
+        toast('🔥 Cehennem Adası açıldı! Batıda Tüccar Golem seni bekliyor.');
+      } else if (key === 'ice') {
+        if (S.iceUnlocked) return closeModal();
+        if (S.z < ICE_COST) { toast(`Yetersiz kristal! ${fmtShort(ICE_COST - S.z)} Z daha lazım`); SFX.err(); return; }
+        S.z -= ICE_COST; S.iceUnlocked = true; S.q.openIce = 1;
+        toast('❄️ Buzul Adası açıldı! (+1 Z)');
+      } else if (key === 'star') {
+        if (!S.hellUnlocked) { toast('Önce Cehennem Adası açılmalı!'); SFX.err(); return; }
+        if (S.starUnlocked) return closeModal();
+        if (S.z < STAR_COST) { toast(`Yetersiz kristal! ${fmtShort(STAR_COST - S.z)} Z daha lazım`); SFX.err(); return; }
+        S.z -= STAR_COST; S.starUnlocked = true; S.q.openStar = 1;
+        toast('✨ Yıldız Bulutu Adası açıldı! (+2 Z)');
+      } else if (key === 'void') {
+        if (!S.starUnlocked) { toast('Önce Yıldız Bulutu Adası açılmalı!'); SFX.err(); return; }
+        if (S.voidUnlocked) return closeModal();
+        if (S.z < VOID_COST) { toast(`Yetersiz kristal! ${fmtShort(VOID_COST - S.z)} Z daha lazım`); SFX.err(); return; }
+        S.z -= VOID_COST; S.voidUnlocked = true;
+        toast('⬛ Krom Boşluğu açıldı! Nadir Krom Damarlarını topla (+3.5 Z)');
+      }
+      updateGateVisual(); SFX.level(); save(); hud(true);
+      if (panel === 'map') renderPanel(); else closeModal();
+    }
+
+    function teleportTo(key) {
+      const target = { main: 0, hell: HX, ice: IX, star: SX, void: VX }[key];
+      if (target === undefined) return;
+      if ((key === 'hell' && !S.hellUnlocked) || (key === 'ice' && !S.iceUnlocked) || (key === 'star' && !S.starUnlocked) || (key === 'void' && !S.voidUnlocked)) return;
+      P.position.set(target, 0, 2);
+      pl.vy = 0;
+      for (const zk in zoneInside) zoneInside[zk] = false;
+      for (const p of petMap.values()) { releaseTarget(p); p.g.position.set(target, 1.5, 4); }
+      toast(`${ISLAND_LABEL[key]}'na ışınlandın!`);
+      SFX.buy(); closeModal(); hud(true);
+    }
+
+    function buyEgg(k, count = 1) {
+      const e = EGGS[k];
+      const total = e.p * count;
+      if (S.z < total) { toast(`Yetersiz Z! ${fmtShort(total - S.z)} Z daha lazım`); SFX.err(); return; }
+      S.z -= total; SFX.buy(); closeModal(); startEgg(k, count); hud(true); save();
+    }
+
+    function buySlot() {
+      const c = SLOT_COST[S.slots];
+      if (!c) return;
+      if (S.z < c) { toast('Yetersiz Z!'); SFX.err(); return; }
+      S.z -= c; S.slots++; toast(`Yeni yuva açıldı! ${S.slots}/8`); SFX.level(); sync();
+    }
+
+    function claimQ(id) {
+      const q = QUESTS.find(x => x.id === id);
+      if (!q || S.claimed.includes(id) || q.p() < q.g) return;
+      S.claimed.push(id); addZ(q.r); toast(`Görev ödülü: +${fmtShort(q.r)} Z`); SFX.level(); renderPanel(); save();
+    }
+
+    function claimDaily() {
+      const last = S.lastDailyDate || S.daily;
+      if (last === today()) return;
+      const newStreak = (last === yesterday()) ? (S.streak % 7) + 1 : 1;
+      const reward = STREAK_REWARDS[newStreak - 1];
+      S.streak = newStreak; S.lastDailyDate = today(); S.daily = today();
+      addZ(reward); toast(`Günlük Seri (Gün ${newStreak}): +${fmtShort(reward)} Z`); SFX.level(); renderPanel(); save();
+    }
+
+    function doRebirth() {
+      const cost = rebirthCost();
+      if (S.z < cost) { toast(`Yetersiz kristal! ${fmtShort(cost - S.z)} Z daha gerekli`); SFX.err(); return; }
+      S.z = 0; S.rebirths = (S.rebirths || 0) + 1;
+      S.hellUnlocked = false; S.iceUnlocked = false; S.starUnlocked = false; S.voidUnlocked = false;
+      if (S.slots < 8) S.slots++;
+      P.position.set(0, 0, 0); pl.vy = 0;
+      for (const zk in zoneInside) zoneInside[zk] = false;
+      for (const p of petMap.values()) { releaseTarget(p); p.g.position.set(0, 1.5, 2); }
+      toast(`♻️ Rebirth #${S.rebirths}! Kalıcı +${fmtZ(rebirthBonusFlat())} Z/kristal!`);
+      SFX.fever(); sync(); closeModal();
+    }
+
+    function rename(v) {
+      const n = v.trim().slice(0, 16);
+      if (!n) { toast('İsim boş bırakılamaz'); SFX.err(); return; }
+      S.name = n; save(); hud(true); toast('İsim güncellendi'); renderPanel();
+    }
+
+    function resetAll() {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      for (const [u, p] of petMap) { releaseTarget(p); scene.remove(p.g); dispose(p.g); }
+      petMap.clear();
+      S = keepPurchases(S); fever = 0; feverTimer = 0;
+      P.position.set(0, 0, 0); pl.vy = 0;
+      for (const zk in zoneInside) zoneInside[zk] = false;
+      updateGateVisual(); closeModal(); showMenu(); hud(true);
+    }
+
+    function act(a, id, el) {
+      if (a === 'close') return closeModal();
+      if (a === 'openStarter') return openPanel('gamepass');
+      if (newAct(a, id)) return;
+      if (a === 'invTab') { invTab = id; sellConfirmUid = null; return renderPanel(); }
+      if (a === 'filter') { invFilter = id; return renderPanel(); }
+      if (a === 'equip') return toggleEq(id);
+      if (a === 'toggleLock') return toggleLock(id);
+      if (a === 'sellAsk') return sellAsk(id);
+      if (a === 'sellConfirm') return sellConfirm(id);
+      if (a === 'sellCancel') { sellConfirmUid = null; return renderPanel(); }
+      if (a === 'best') return equipBest();
+      if (a === 'bestClose') { equipBest(); return closeModal(); }
+      if (a === 'sort') { S.sort = id; return renderPanel(); }
+      if (a === 'pickGold') return pickGold(id);
+      if (a === 'quickGold') return quickGold();
+      if (a === 'forgeGold') return forgeGold();
+      if (a === 'pickRainbow') return pickRainbow(id);
+      if (a === 'quickRainbow') return quickRainbow();
+      if (a === 'forgeRainbow') return forgeRainbow();
+      if (a === 'upgradeMiner') return upgradeMiner();
+        if (a === 'openMiner') return openPanel('miner');
+        if (a === 'buyGolem') return buyGolem(id);
+      if (a === 'unlockHell') return unlockIsland('hell');
+      if (a === 'unlockIce') return unlockIsland('ice');
+      if (a === 'unlockStar') return unlockIsland('star');
+      if (a === 'unlockVoid') return unlockIsland('void');
+      if (a === 'unlockFromMap') return unlockIsland(id);
+      if (a === 'tp') return teleportTo(id);
+      if (a === 'takeNew') { toggleEq(lastPets[0].uid); return closeModal(); }
+      if (a === 'egg') return buyEgg(id, 1);
+      if (a === 'egg3') return buyEgg(id, 3);
+      if (a === 'slot') return buySlot();
+      if (a === 'claim') return claimQ(id);
+      if (a === 'daily') return claimDaily();
+      if (a === 'doRebirth') return doRebirth();
+      if (a === 'rename') return rename($('nm').value);
+      if (a === 'resetAsk') { el.dataset.a = 'resetYes'; el.textContent = 'Emin misin? Tekrar dokun'; return; }
+      if (a === 'resetYes') return resetAll();
+    }
+
+    mBody.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]');
+      if (b) act(b.dataset.a, b.dataset.id, b);
+    });
+
+    function showMenu() {
+      game.menu = true; menuEl.hidden = false; $('ui').hidden = true;
+      nameIn.value = S.name || 'Kral' + (100 + Math.floor(Math.random() * 900));
+      $('menu-info').textContent = S.name
+        ? `Kayıtlı ilerleme: ${fmtShort(S.z)} Z · ${fmtKrom(S.krom)} Krom · ${S.inv.length} pet`
+        : 'Adını seç ve maceraya başla!';
+      const summary = $('menu-summary');
+      if (summary) summary.textContent = S.name ? `🆔 ${S.playerId} · ${fmtShort(S.z)} Z · ${fmtKrom(S.krom)} Krom · 🐾 ${S.inv.length} Pet` : 'Yeni maceraya hazır mısın?';
+      refreshLock();
+    }
+
+    function startGame() {
+      const n = nameIn.value.trim().slice(0, 16);
+      if (!n) { $('name-err').textContent = 'İsim boş bırakılamaz.'; SFX.err(); nameIn.focus(); return; }
+      $('name-err').textContent = ''; S.name = n;
+      game.menu = false; menuEl.hidden = true; $('ui').hidden = false;
+      sync(); toast(`Hoş geldin, ${n}! ${VERSION} aktif.`); refreshLock();
+    }
+
+    $('start').onclick = startGame;
+    nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+    $('b-prof').onclick = () => openPanel('profile');
+    $('b-krom').onclick = () => toast('Krom yalnızca 5. Adadaki (Krom Boşluğu) nadir Krom Damarlarından kazanılır.');
+    $('b-starter').onclick = () => { if (!S.starterPackBought) openPanel('gamepass'); else toast('Başlangıç Paketi zaten alındı ✓'); };
+    $('b-miner').onclick = () => openPanel('miner');
+      $('b-gp').onclick = () => openPanel('gamepass');
+    $('b-inv').onclick = () => { invTab = 'pets'; openPanel('inv'); };
+    $('b-map').onclick = () => openPanel('map');
+    $('b-quest').onclick = () => openPanel('quest');
+    $('b-rebirth').onclick = () => openPanel('rebirth');
+    $('b-snd').onclick = () => { S.snd = S.snd === false; save(); hud(true); };
+    $('m-close').onclick = closeModal;
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+    $('jump-btn').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+    addEventListener('blur', () => { jEnd(); dragId = null; });
+    addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+    // ===== 20. BAŞLANGIÇ VE ANA OYUN DÖNGÜSÜ =====
+    for (let i = 0; i < MAXC; i++) spawnC('main');
+    for (let i = 0; i < MAXHC; i++) spawnC('hell');
+    for (let i = 0; i < MAXIC; i++) spawnC('ice');
+    for (let i = 0; i < MAXSC; i++) spawnC('star');
+    for (let i = 0; i < MAXVC; i++) spawnC('void');
+    spawnChromeNode(); // 5. Ada için ilk nadir Krom Damarı
+    showMenu();
+    syncPets();
+    const clock = new THREE.Clock();
+
+    function checkWorldZones() {
+      if (game.menu || eggA) return;
+      const px = P.position.x, pz = P.position.z;
+      const check = (key, zObj, openId, active = true) => {
+        const inside = active && Math.hypot(px - zObj.x, pz - zObj.z) < zObj.r;
+        if (inside && !zoneInside[key] && modal.hidden) openPanel(openId);
+        zoneInside[key] = inside;
+      };
+      check('shop', ZONES.shop, 'shop', true);
+        check('miner', ZONES.miner, 'miner', true);
+      check('gold', ZONES.gold, 'gold', true);
+      check('rainbow', ZONES.rainbow, 'rainbow', true);
+      check('gate', ZONES.gate, 'gate', !S.hellUnlocked);
+      check('iceGate', ZONES.iceGate, 'iceGate', !S.iceUnlocked);
+      check('starGate', ZONES.starGate, 'starGate', !S.starUnlocked || !S.hellUnlocked);
+      check('voidGate', ZONES.voidGate, 'voidGate', !S.voidUnlocked || !S.starUnlocked);
+      check('hellEgg', ZONES.hellEgg, 'hellEgg', S.hellUnlocked);
+      check('golem', ZONES.golem, 'golem', S.hellUnlocked);
+      check('iceEgg', ZONES.iceEgg, 'iceEgg', S.iceUnlocked);
+      check('starEgg', ZONES.starEgg, 'starEgg', S.starUnlocked);
+      check('voidEgg', ZONES.voidEgg, 'voidEgg', S.voidUnlocked);
+    }
+
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(clock.getDelta(), .05);
+      const t = clock.elapsedTime;
+
+      // 1. Girdi ve hareket
+      let mx = 0, my = 0;
+      if (!ui.locked) {
+        mx = joyX; my = joyY;
+        if (keys.KeyW || keys.ArrowUp) my -= 1;
+        if (keys.KeyS || keys.ArrowDown) my += 1;
+        if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+        if (keys.KeyD || keys.ArrowRight) mx += 1;
+      }
+      const L = Math.hypot(mx, my);
+      const mv = L > .05 && !game.menu;
+      if (mv) {
+        const nx = mx / Math.max(1, L);
+        const ny = my / Math.max(1, L);
+        const sp = 9.5 * (1 + Math.min(1.4, bonus('speed'))) * dt;
+        const sy = Math.sin(cs.yaw), cy = Math.cos(cs.yaw);
+        P.position.x += (nx * cy + ny * sy) * sp;
+        P.position.z += (-nx * sy + ny * cy) * sp;
+        clampPlayerPosition();
+        pl.face = Math.atan2(nx * cy + ny * sy, -nx * sy + ny * cy);
+        pl.walk += dt * 11;
+      }
+
+      // 2. Zıplama ve yer çekimi
+      pl.vy -= 22 * dt;
+      P.position.y += pl.vy * dt;
+      if (P.position.y <= 0) { P.position.y = 0; pl.vy = 0; }
+      const air = P.position.y > .01;
+      let dr = pl.face - P.rotation.y;
+      dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      P.rotation.y += dr * Math.min(1, dt * 10);
+
+      // 3. Karakter animasyonu & Fever aurası
+      const sw = mv ? Math.sin(pl.walk) * .7 : 0;
+      const k = Math.min(1, dt * 12);
+      for (let i = 0; i < 2; i++) {
+        const l = legs[i], a = arms[i];
+        l.hp.rotation.x += ((air ? -.5 : (i ? -sw : sw)) - l.hp.rotation.x) * k;
+        l.kn.rotation.x += ((air ? .6 : 0) - l.kn.rotation.x) * k;
+        a.sh.rotation.x += ((air ? -2.4 : (i ? sw : -sw) * .6) - a.sh.rotation.x) * k;
+        a.sh.rotation.z += ((i ? 1 : -1) * (.12 + Math.sin(t * 2) * .03) - a.sh.rotation.z) * k;
+      }
+      torso.scale.y = 1 + Math.sin(t * 2.2) * .012;
+      head.position.y = 1.85 + Math.sin(t * 2.2) * .02;
+      if (pl.cheer > 0) pl.cheer -= dt;
+      CORE.emissiveIntensity = 1.4 + Math.max(0, pl.cheer) * 3;
+      core.scale.setScalar(1 + Math.sin(t * 4) * .08);
+
+      if (feverTimer > 0) {
+        feverTimer = Math.max(0, feverTimer - dt);
+        feverAura.visible = true;
+        feverAura.rotation.z += dt * 4;
+        const fHue = (t * 1.2) % 1;
+        feverAura.material.color.setHSL(fHue, 1, .6);
+        feverAura.material.emissive.setHSL(fHue, 1, .5);
+        feverAura.scale.setScalar(1 + Math.sin(t * 8) * .12);
+      } else {
+        feverAura.visible = false;
+        if (!game.menu && fever > 0) {
+          feverDecayT -= dt;
+          if (feverDecayT <= 0) fever = Math.max(0, fever - dt * 10);
+        }
+      }
+
+      // 4. Atmosfer geçişi
+      const isl = currentIsland();
+      scene.background.lerp(_bgColors[isl], dt * 3);
+      scene.fog.color.copy(scene.background);
+
+      // 5. Kamera
+      if (game.menu) cs.yaw += dt * .2;
+      const dist = game.menu ? 12 : cs.dist;
+      const pit = game.menu ? .32 : cs.pitch;
+      _vCamTarget.set(P.position.x, P.position.y + 1.5, P.position.z);
+      cam.position.set(
+        _vCamTarget.x + Math.sin(cs.yaw) * Math.cos(pit) * dist,
+        _vCamTarget.y + Math.sin(pit) * dist,
+        _vCamTarget.z + Math.cos(cs.yaw) * Math.cos(pit) * dist
+      );
+      cam.lookAt(_vCamTarget);
+
+      // 6. Dünya animasyonları
+      tower.rotation.y += dt * .6;
+        minerCore.rotation.y += dt * (1 + S.zMinerLevel * .25);
+        minerCore.position.y = 2.8 + Math.sin(t * 2.5) * .18;
+        minerRing.rotation.z += dt * .8;
+        if (!game.menu && S.zMinerLevel > 0) {
+          minerElapsed += dt;
+          if (minerElapsed >= 5) {
+            minerElapsed -= 5;
+            const gain = Z_MINER_LEVELS[S.zMinerLevel].gain;
+            S.z += gain;
+            S.zMinerBank += gain;
+            if (P.position.distanceTo(minerGroup.position) < 14)
+              floatText(0, 4, -7, `+${gain} Z`, '#67e8f9');
+            hud(true); save();
+          }
+        }
+        if (panel === 'miner') {
+          const bar = $('miner-progress'), timer = $('miner-countdown');
+          if (bar) bar.style.width = `${minerElapsed / 5 * 100}%`;
+          if (timer) timer.textContent = `Sonraki üretim: ${(5 - minerElapsed).toFixed(1)} sn`;
+        }
+      goldGem.rotation.y += dt * 1.4;
+      goldGem.position.y = 4.1 + Math.sin(t * 3) * .22;
+
+      const rbHue = (t * 0.4) % 1;
+      rainbowBaseMat.color.setHSL(rbHue, .9, .62);
+      rainbowBaseMat.emissive.setHSL(rbHue, .9, .45);
+      rainbowArchMat.emissive.setHSL((rbHue + .33) % 1, .9, .45);
+      rainbowGem.rotation.y += dt * 1.8;
+      rainbowGem.position.y = 4.1 + Math.sin(t * 3.5) * .24;
+
+      golemKromOrb.rotation.y += dt * 1.6;
+      golemKromOrb.position.y = 5.15 + Math.sin(t * 2.8) * .18;
+      golemRing.scale.setScalar(1 + Math.sin(t * 3 + .5) * .03);
+
+      displayHellEgg.rotation.y += dt * .9;
+      displayHellEgg.position.y = 2.0 + Math.sin(t * 2.5) * .18;
+      displayIceEgg.rotation.y += dt * .9;
+      displayIceEgg.position.y = 2.0 + Math.sin(t * 2.6 + 1) * .18;
+      displayStarEgg.rotation.y += dt * 1.1;
+      displayStarEgg.position.y = 2.0 + Math.sin(t * 2.8 + 2) * .2;
+      displayVoidEgg.rotation.y += dt * 1.25;
+      displayVoidEgg.position.y = 2.0 + Math.sin(t * 2.9 + 3) * .2;
+
+      voidCore.rotation.y += dt * .7;
+      voidCore.position.y = 5.2 + Math.sin(t * 1.8) * .35;
+      voidCoreRing1.rotation.z += dt * .9;
+      voidCoreRing2.rotation.x += dt * .7;
+
+      for (let i = 0; i < starPillars.length; i++) {
+        const sp = starPillars[i];
+        sp.orb.rotation.y += dt * 1.4;
+        sp.orb.position.y = sp.base + Math.sin(t * 2.2 + sp.ph) * .28;
+      }
+
+      for (let i = 0; i < voidPillars.length; i++) {
+        const vp = voidPillars[i];
+        vp.orb.rotation.y += dt * 1.6;
+        vp.orb.position.y = vp.base + Math.sin(t * 2.1 + vp.ph) * .3;
+      }
+
+      shopRing.scale.setScalar(1 + Math.sin(t * 3) * .03);
+      goldRing.scale.setScalar(1 + Math.sin(t * 3 + 1) * .03);
+      rainbowRing.scale.setScalar(1 + Math.sin(t * 3.2 + 2) * .035);
+      hellEggRing.scale.setScalar(1 + Math.sin(t * 3.5) * .04);
+      iceEggRing.scale.setScalar(1 + Math.sin(t * 3.5 + 1) * .04);
+      starEggRing.scale.setScalar(1 + Math.sin(t * 3.5 + 2) * .04);
+      voidEggRing.scale.setScalar(1 + Math.sin(t * 3.5 + 3) * .04);
+
+      for (let i = 0; i < crys.length; i++) {
+        const c = crys[i];
+        c.m.rotation.y += dt * (c.isBoss ? 2.4 : 1.6);
+        c.m.position.y = (c.isBoss ? 1.9 : 1.1) + Math.sin(t * 2.5 + c.ph) * (c.isBoss ? .32 : .2);
+      }
+
+      for (let i = 0; i < chromeNodes.length; i++) {
+        const cn = chromeNodes[i];
+        cn.g.rotation.y += dt * 1.8;
+        cn.g.position.y = 1.45 + Math.sin(t * 2.6 + cn.ph) * .28;
+        cn.halo.rotation.z -= dt * 2.2;
+      }
+
+      if (eggA) eggUpd(dt);
+
+      // 7. Kristal, Krom Damarı, Boss ve toplama
+      if (!game.menu) {
+        if ((respawnT -= dt) <= 0) {
+          let mCnt = 0, hCnt = 0, sCnt = 0, vCnt = 0;
+          for (let i = 0; i < crys.length; i++) {
+            const c = crys[i];
+            if (c.isBoss) continue;
+            if (c.island === 'main') mCnt++;
+            else if (c.island === 'hell') hCnt++;
+            else if (c.island === 'star') sCnt++;
+            else if (c.island === 'void') vCnt++;
+          }
+          if (mCnt < MAXC) spawnC('main');
+          else if (hCnt < MAXHC) spawnC('hell');
+          else if (sCnt < MAXSC) spawnC('star');
+          else if (vCnt < MAXVC) spawnC('void');
+          respawnT = .5;
+        }
+        if ((iceRespawnT -= dt) <= 0) {
+          let iCnt = 0;
+          for (let i = 0; i < crys.length; i++) {
+            if (!crys[i].isBoss && crys[i].island === 'ice') iCnt++;
+          }
+          if (iCnt < MAXIC) spawnC('ice');
+          iceRespawnT = .45;
+        }
+        if ((chromeRespawnT -= dt) <= 0) {
+          if (chromeNodes.length < MAX_CHROME_NODES) spawnChromeNode();
+          chromeRespawnT = CHROME_RESPAWN_MIN + Math.random() * (CHROME_RESPAWN_MAX - CHROME_RESPAWN_MIN);
+        }
+        if ((bossT -= dt) <= 0) {
+          const hasBoss = { main: false, hell: false, ice: false, star: false, void: false };
+          for (let i = 0; i < crys.length; i++) if (crys[i].isBoss) hasBoss[crys[i].island] = true;
+          ['main', 'hell', 'ice', 'star', 'void'].forEach(k => { if (!hasBoss[k]) spawnC(k, true); });
+          bossT = BOSS_INTERVAL;
+        }
+
+        const pr = 1.9 + bonus('magnet');
+        for (let i = crys.length - 1; i >= 0; i--) {
+          const c = crys[i];
+          if (Math.hypot(c.m.position.x - P.position.x, c.m.position.z - P.position.z) < (c.isBoss ? pr + .6 : pr)) {
+            collect(c, true);
+          }
+        }
+        // Krom Damarları sadece oyuncunun bizzat yaklaşmasıyla toplanır (petler otomatik koşmaz)
+        for (let i = chromeNodes.length - 1; i >= 0; i--) {
+          const cn = chromeNodes[i];
+          if (Math.hypot(cn.g.position.x - P.position.x, cn.g.position.z - P.position.z) < 2.2) {
+            collectChromeNode(cn);
+          }
+        }
+
+        checkWorldZones();
+
+        if ((hudT -= dt) <= 0) { hud(false); hudT = 0.12; }
+      }
+
+      updPets(dt, t);
+
+      // 8. Parçacık güncellemesi
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const q = parts[i];
+        const u = q.userData;
+        u.l -= dt;
+        u.vy -= 14 * dt;
+        q.position.x += u.vx * dt;
+        q.position.y += u.vy * dt;
+        q.position.z += u.vz * dt;
+        q.scale.setScalar(Math.max(.01, u.l / .65));
+        if (u.l <= 0) {
+          scene.remove(q);
+          partPool.push(q);
+          parts.splice(i, 1);
+        }
+      }
+
+      // 9. Periyodik kayıt
+      saveT -= dt;
+      if (saveT <= 0) { saveT = 3; save(); }
+
+      R.render(scene, cam);
+    }
+
+    loop();
+  </script>
+<script>
+// ===== v0.9.3.2 EKLENTİSİ: ONLINE, AYARLAR, OYUNCU KİMLİĞİ =====
+(() => {
+  const PID = S.playerId;
+  const CFG = S.settings = Object.assign({ volume: 1, quality: 'high', particles: true, tags: true, sens: 1, joy: 'auto', joySize: 1 }, S.settings);
+  const el = (parent, html, first) => {
+    const t = document.createElement('template');
+    t.innerHTML = html.trim();
+    const n = t.content.firstChild;
+    first ? parent.prepend(n) : parent.append(n);
+    return n;
+  };
+  let tmr;
+  const say = m => {
+    const t = $('toast');
+    t.textContent = m;
+    t.classList.add('show');
+    clearTimeout(tmr);
+    tmr = setTimeout(() => t.classList.remove('show'), 2600);
+  };
+
+  // Her kayıtta kimlik bilgisi siparişlere de işlenir
+  const oldSave = save;
+  save = () => {
+    S.playerId = S.playerId || PID;
+    S.username = S.name;
+    S.settings = CFG;
+    (S.orders || []).forEach(o => { o.playerId = o.playerId || S.playerId; });
+    oldSave();
+  };
+  save();
+
+  // ----- Ayarların uygulanması -----
+  const oldTone = tone;
+  tone = (fr, d = .12, type = 'sine', v = .1, to) => {
+    if (CFG.volume > 0) oldTone(fr, d, type, Math.max(.0012, v * CFG.volume), to);
+  };
+  try {
+    const oldBurst = burst;
+    burst = (...a) => {
+      const cap = { low: 30, mid: 65, high: 100 }[CFG.quality];
+      if (!CFG.particles || parts.length >= cap) return;
+      if (a[4]) a[4] = Math.max(1, Math.round(a[4] * cap / 100));
+      oldBurst(...a);
+    };
+  } catch (e) { console.warn('Parçacık ayarı bağlanamadı', e); }
+
+  function apply() {
+    R.setPixelRatio(Math.min(devicePixelRatio || 1, { low: .75, mid: 1, high: 1.5 }[CFG.quality]));
+    R.setSize(innerWidth, innerHeight, false);
+    const show = CFG.joy === 'on' || (CFG.joy === 'auto' && matchMedia('(pointer: coarse)').matches);
+    jz.style.display = show ? '' : 'none';
+    jz.style.transformOrigin = 'left bottom';
+    jz.style.transform = `scale(${CFG.joySize})`;
+  }
+  addEventListener('resize', apply);
+  apply();
+
+  // Kamera hassasiyeti: oyunun kendi dönüş farkı ölçeklenir
+  let y0, p0;
+  addEventListener('pointermove', () => { y0 = cs.yaw; p0 = cs.pitch; }, true);
+  addEventListener('pointermove', () => {
+    if (CFG.sens === 1 || cs.pitch === p0 && cs.yaw === y0) return;
+    cs.yaw = y0 + (cs.yaw - y0) * CFG.sens;
+    cs.pitch = Math.max(.1, Math.min(1.2, p0 + (cs.pitch - p0) * CFG.sens));
+  });
+
+  // ----- Online (yıldız ağ: herkes host'a bağlanır) -----
+  const PREFIX = 'tpks0931-';
+  const remote = new Map(), clients = new Map();
+  let peer = null, hostConn = null, code = '', isHost = false, count = 1;
+
+  const pill = el(document.querySelector('.hud-l'), '<button class="pill" hidden></button>', true);
+  el(document.querySelector('.hud-l'), `<div class="pill">🆔 ${esc(PID)}</div>`);
+  const copy = () => navigator.clipboard.writeText(code).then(() => say('Kod kopyalandı: ' + code), () => prompt('Oda kodu:', code));
+  pill.onclick = copy;
+  const hud2 = () => { pill.hidden = !code; pill.textContent = `🟢 Oda: ${code} · 👥 ${count} Oyuncu`; };
+
+  const me = () => ({
+    x: P.position.x, y: P.position.y, z: P.position.z, r: pl.face,
+    isl: currentIsland(), name: S.name || nameIn.value.trim(), pid: PID, rb: S.rebirths || 0
+  });
+
+  function drop(k) {
+    const o = remote.get(k);
+    if (!o) return;
+    scene.remove(o.g);
+    // Gövde geometrisi yerel oyuncuyla ortak; yalnızca etiket dispose edilir
+    o.tag.material.map.dispose();
+    o.tag.material.dispose();
+    remote.delete(k);
+  }
+
+  function sync(list) {
+    const seen = new Set();
+    for (const s of list) {
+      if (s.k === peer.id) continue;
+      seen.add(s.k);
+      let o = remote.get(s.k);
+      const text = (s.rb ? '♻️' + s.rb + ' ' : '') + s.name;
+      if (o && o.text !== text) { drop(s.k); o = null; }
+      if (!o) {
+        const g = new THREE.Group(), m = body.clone(true);
+        const tag = makeLabel(text, '#2dd4bf', 'rgba(20,11,51,.9)', 4.2, .9);
+        tag.position.y = 3.3;
+        g.add(m, tag);
+        g.position.set(s.x, s.y, s.z);
+        scene.add(g);
+        const legs = m.children.filter(c => c.isGroup && Math.abs(c.position.y - .62) < .01);
+        remote.set(s.k, o = { g, m, tag, legs, text, s });
+      }
+      o.s = s;
+    }
+    for (const k of remote.keys()) if (!seen.has(k)) drop(k);
+    count = list.length;
+    hud2();
+  }
+
+  let last = performance.now();
+  (function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last) / 1000 || 0);
+    last = now;
+    for (const o of remote.values()) {
+      const s = o.s, g = o.g, k = Math.min(1, dt * 12);
+      const moving = Math.hypot(s.x - g.position.x, s.z - g.position.z) > .08;
+      g.position.lerp(_vProj.set(s.x, s.y, s.z), k);
+      o.m.rotation.y += Math.atan2(Math.sin(s.r - o.m.rotation.y), Math.cos(s.r - o.m.rotation.y)) * k;
+      o.legs.forEach((leg, i) => {
+        leg.rotation.x = s.y > .05 ? .5 : moving ? Math.sin(now / 90 + i * Math.PI) * .7 : 0;
+      });
+      g.visible = s.isl === currentIsland() || g.position.distanceTo(P.position) < 45;
+      o.tag.visible = CFG.tags;
+    }
+  })(last);
+
+  // Paket teslimi (yalnızca host'tan gelen onayla)
+  function grant(oc, kind) {
+    const order = (S.orders || []).find(o => o.code === oc && o.status === 'pending');
+    const flag = kind === 'xmas' ? 'xmasPackBought' : 'starterPackBought';
+    if (!order || S[flag]) return;
+    const [id, tier, n] = kind === 'xmas' ? ['yobaz_baba', 'normal', 1] : ['buzul_tilki', 'rainbow', 3];
+    for (let i = 0; i < n; i++) S.inv.push({ uid: nid(), id, tier, gold: false, rainbow: tier === 'rainbow', locked: false });
+    recordIndex(id, tier);
+    S[flag] = true;
+    order.status = 'approved';
+    save(); syncPets(); hud(true);
+    say('🎁 Paketin teslim edildi!');
+  }
+
+  setInterval(() => {
+    if (!code || game.menu) return;
+    if (isHost) {
+      const list = [{ ...me(), k: peer.id }];
+      clients.forEach(c => { if (c.s) list.push(c.s); });
+      clients.forEach(c => c.conn.open && c.conn.send({ t: 'snap', list }));
+      sync(list);
+    } else if (hostConn && hostConn.open) {
+      // Ödeme formu bilgileri gönderilmez, yalnızca sipariş kodu ve paket
+      const orders = (S.orders || []).filter(o => o.status === 'pending')
+        .map(o => ({ code: String(o.code), pack: String(o.pack || o.packId || o.type || '?') }));
+      hostConn.send({ t: 'state', s: me(), orders });
+    }
+  }, 120);
+
+  function leave() {
+    if (peer) peer.destroy();
+    peer = hostConn = null;
+    code = '';
+    clients.clear();
+    [...remote.keys()].forEach(drop);
+    count = 1;
+    hud2();
+  }
+
+  function accept(conn) {
+    conn.on('data', m => {
+      if (m.t === 'join') {
+        const name = String(m.name).slice(0, 16), low = name.toLowerCase();
+        const taken = [nameIn.value.trim(), ...[...clients.values()].map(c => c.name)].some(n => n.toLowerCase() === low);
+        if (taken) return conn.send({ t: 'deny' });
+        clients.set(conn.peer, { conn, name, pid: String(m.pid).slice(0, 12), orders: [] });
+        conn.send({ t: 'ok' });
+      }
+      const c = clients.get(conn.peer);
+      if (c && m.t === 'state') {
+        const s = m.s;
+        c.s = { k: conn.peer, name: c.name, pid: c.pid, x: +s.x || 0, y: +s.y || 0, z: +s.z || 0, r: +s.r || 0, isl: String(s.isl), rb: +s.rb || 0 };
+        c.orders = Array.isArray(m.orders) ? m.orders.slice(0, 10) : [];
+      }
+    });
+    conn.on('close', () => { clients.delete(conn.peer); drop(conn.peer); });
+  }
+
+  // ----- Ana menü -----
+  const card = document.querySelector('#menu .card');
+  $('start').textContent = '🎮 Tek Başına Oyna';
+  const hostBtn = el(card, '<button class="btn big">🚀 Sunucu Kur (Host Ol)</button>');
+  const row = el(card, '<div class="row"><input placeholder="TPK-1234" maxlength="8" style="flex:1"><button class="btn">🔑 Bağlan</button></div>');
+  const [codeIn, joinBtn] = row.children;
+  hostBtn.classList.add('host-cta');
+  codeIn.setAttribute('aria-label', 'Oda kodu');
+  const err = m => { $('name-err').textContent = m; };
+  const busy = b => { hostBtn.disabled = joinBtn.disabled = $('start').disabled = b; };
+  const fail = m => { leave(); busy(false); err(m); };
+  const enter = () => { busy(false); $('start').click(); hud2(); };
+
+  function ready() {
+    err('');
+    if (nameIn.value.trim().length < 2) return err('En az 2 karakterlik bir kullanıcı adı yaz.'), false;
+    if (!window.Peer) return err('Online kütüphane yüklenemedi. İnternetini kontrol et.'), false;
+    busy(true);
+    return true;
+  }
+
+  function host() {
+    code = 'TPK-' + Math.floor(1000 + Math.random() * 9000);
+    peer = new Peer(PREFIX + code);
+    peer.on('open', () => { if (!isHost) { isHost = true; enter(); } });
+    peer.on('connection', accept);
+    peer.on('disconnected', () => peer && !peer.destroyed && peer.reconnect());
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') { peer.destroy(); host(); }
+      else if (!isHost) fail('Sunucu kurulamadı: ' + e.type);
+    });
+  }
+  hostBtn.onclick = () => { if (ready()) { isHost = false; host(); } };
+
+  joinBtn.onclick = () => {
+    const want = codeIn.value.trim().toUpperCase();
+    if (!want) return err('Sunucu kodunu gir.');
+    if (!ready()) return;
+    isHost = false;
+    let joined = false;
+    const timer = setTimeout(() => fail('Bağlantı kurulamadı. Kodu ve interneti kontrol et.'), 12000);
+    const stop = m => { clearTimeout(timer); fail(m); };
+    peer = new Peer();
+    peer.on('error', e => { if (!joined) stop(e.type === 'peer-unavailable' ? 'Oda bulunamadı.' : 'Bağlantı hatası: ' + e.type); });
+    peer.on('open', () => {
+      hostConn = peer.connect(PREFIX + want, { reliable: true });
+      hostConn.on('open', () => hostConn.send({ t: 'join', name: nameIn.value.trim(), pid: PID }));
+      hostConn.on('data', m => {
+        if (m.t === 'deny') stop('Bu kullanıcı adı bu sunucuda zaten alınmış, lütfen başka bir isim seç.');
+        if (m.t === 'ok') { clearTimeout(timer); joined = true; code = want; enter(); }
+        if (m.t === 'snap') sync(m.list);
+        if (m.t === 'grant') grant(m.code, m.kind);
+      });
+      hostConn.on('close', () => { if (joined) { leave(); say('Oda kapandı. Tek başına devam ediyorsun.'); } });
+    });
+  };
+
+  // ----- Ayarlar menüsü -----
+  function openSettings() {
+    if ($('tp-set')) return;
+    const wasLocked = ui.locked;
+    ui.locked = true;
+    for (const k in keys) keys[k] = false;
+    const sel = (k, o) => `<select data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${String(CFG[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const rng = (k, a, b) => `<input type="range" data-k="${k}" min="${a}" max="${b}" step=".1" value="${CFG[k]}">`;
+    const onoff = { true: 'Açık', false: 'Kapalı' };
+    const line = (t, c) => `<div class="row"><b>${t}</b>${c}</div>`;
+    const box = el(document.body, `<div id="tp-set"><div class="sheet">
+      ${line('⚙️ Ayarlar', '<button class="x" data-a="close">✕</button>')}
+      <p class="tip">Oyuncu ID: ${esc(PID)}</p>
+      ${line('Ses seviyesi', rng('volume', 0, 1))}
+      ${line('Grafik', sel('quality', { low: 'Düşük', mid: 'Orta', high: 'Yüksek' }))}
+      ${line('Parçacıklar', sel('particles', onoff))}
+      ${line('İsim etiketleri', sel('tags', onoff))}
+      ${line('Kamera hassasiyeti', rng('sens', .5, 2))}
+      ${line('Joystick', sel('joy', { auto: 'Otomatik', on: 'Açık', off: 'Kapalı' }))}
+      ${line('Joystick boyutu', rng('joySize', .7, 1.4))}
+      ${code ? line('Oda: ' + esc(code), '<button class="btn sm" data-a="copy">Kodu Kopyala</button>') : ''}
+      <div id="tp-orders"></div>
+      <button class="btn danger big" data-a="leave">Odadan Ayrıl / Ana Menüye Dön</button>
+    </div></div>`);
+    // Host, admin şifresini girdiyse odadaki bekleyen siparişleri görür
+    if (isHost && adminOk) {
+      clients.forEach(c => c.orders.forEach(o => {
+        el(box.querySelector('#tp-orders'), `<div class="item"><div>${esc(c.name)} · ${esc(c.pid)}<small>${esc(o.code)} · ${esc(o.pack)}</small></div>
+          <button class="btn sm" data-a="starter">10 TL paketi ver</button><button class="btn sm" data-a="xmas">Noel paketi ver</button></div>`)
+          .onclick = e => {
+            const kind = e.target.dataset.a;
+            if (!kind) return;
+            c.conn.send({ t: 'grant', code: o.code, kind });
+            e.currentTarget.remove();
+          };
+      }));
+    }
+    box.oninput = e => {
+      const k = e.target.dataset.k, v = e.target.value;
+      if (!k) return;
+      CFG[k] = v === 'true' ? true : v === 'false' ? false : e.target.type === 'range' ? +v : v;
+      if (k === 'volume') {
+        S.snd = CFG.volume > 0;
+        $('b-snd').querySelector('i').textContent = S.snd ? '🔊' : '🔇';
+      }
+      apply(); save();
+    };
+    box.onclick = e => {
+      const a = e.target.dataset.a;
+      if (a === 'copy') copy();
+      if (a === 'leave') { save(); leave(); location.reload(); }
+      if (a === 'close') { box.remove(); ui.locked = wasLocked; }
+    };
+  }
+  el(document.querySelector('.hud-r'), '<button class="side"><i>⚙️</i><small>Ayarlar</small></button>').onclick = openSettings;
+    $('menu-settings').onclick = openSettings;
+    $('menu-sound').onclick = () => { S.snd = !S.snd; CFG.volume = S.snd ? 1 : 0; save(); $('menu-sound').textContent = S.snd ? '🔊 Ses Açık' : '🔇 Ses Kapalı'; };
+    $('menu-sound').textContent = S.snd ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
+    $('menu-notes').onclick = () => openPanel('notes');
+    $('menu-guide').onclick = () => openPanel('guide');
+  try {
+    const oldOpen = openPanel;
+    openPanel = (n, ...a) => n === 'settings' ? openSettings() : oldOpen(n, ...a);
+  } catch (e) { console.warn('openPanel bağlanamadı', e); }
+})();
+</script>
+
+
+</body></html>
