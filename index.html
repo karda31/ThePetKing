@@ -1,8 +1,10 @@
-<html lang="tr"><head>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>The Pet King Simulator · v0.9.3.2</title>
-  <meta name="description" content="The Pet King Simulator v0.9.3.2. Krom Boşluğu (5. Ada), nadir Krom Damarı madenciliği, Başlangıç Paketi (3x Gökkuşağı Buzul Tilkisi) ve Gamepass mağazası, Noel Paketi ve Havale/EFT ödemesi.">
+  <title>The Pet King Simulator · v0.9.4</title>
+  <meta name="description" content="The Pet King Simulator v0.9.4. Krom Boşluğu (5. Ada), nadir Krom Damarı madenciliği, Başlangıç Paketi (3x Gökkuşağı Buzul Tilkisi) ve Gamepass mağazası, Noel Paketi ve Havale/EFT ödemesi.">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
@@ -983,36 +985,36 @@
 </style>
 </head>
 <body>
-  <canvas id="game-canvas" width="645" height="918"></canvas>
+  <canvas id="game-canvas"></canvas>
   <div id="fever-vignette"></div>
 
   <!-- ===== OYUN ARAYÜZÜ (HUD) ===== -->
-  <div id="ui" hidden="">
-    <div class="hud-l"><button class="pill" hidden=""></button>
-      <div class="pill" id="b-prof">👤 <span id="h-name">Kral150</span></div>
-      <div class="pill coin"><span class="coin-ico">Z</span><b id="h-z">320,9</b></div>
+  <div id="ui" hidden>
+    <div class="hud-l">
+      <div class="pill" id="b-prof">👤 <span id="h-name"></span></div>
+      <div class="pill coin"><span class="coin-ico">Z</span><b id="h-z">0</b></div>
       <div class="pill krom-pill" id="b-krom" title="Yalnızca 5. Adadaki nadir Krom Damarlarından kazanılır">
         <span class="krom-ico"></span><b id="h-krom">0,00</b><span>Krom</span>
       </div>
       <button class="pill starter-pill" id="b-starter">🎁 Başlangıç Paketi (10 TL)</button>
-      <div class="pill" id="h-pets">🐾 3/3 Takılı</div>
-      <div class="pill" id="h-rate">⚡ 1,9 Z / kristal</div>
+      <div class="pill" id="h-pets"></div>
+      <div class="pill" id="h-rate">⚡ 1 Z / kristal</div>
       <div class="pill zone-pill" id="h-zone">🏝️ Ana Ada (+0 Z)</div>
       <div class="pill fever-pill" id="h-fever-pill">
         <span id="h-fever-lbl">🔥 0%</span>
-        <div class="fever-wrap"><div class="fever-bar" id="h-fever-bar" style="width: 0%;"></div></div>
+        <div class="fever-wrap"><div class="fever-bar" id="h-fever-bar"></div></div>
       </div>
-    <div class="pill">🆔 PK-QJFCQD</div></div>
+    </div>
     <div class="hud-r">
       <button class="side" id="b-miner"><i>⛏️</i><small>Z Miner</small></button>
         <button class="side" id="b-gp"><i>👑</i><small>Gamepass</small></button>
       <button class="side" id="b-snd"><i>🔊</i><small>Ses</small></button>
       <button class="side" id="b-map"><i>🗺️</i><small>Adalar</small></button>
       <button class="side" id="b-inv"><i>🐾</i><small>Envanter</small></button>
-      <button class="side" id="b-quest"><i>🎯</i><small>Görevler</small><span id="qdot" hidden=""></span></button>
+      <button class="side" id="b-quest"><i>🎯</i><small>Görevler</small><span id="qdot" hidden></span></button>
       <button class="side" id="b-rebirth"><i>♻️</i><small>Rebirth</small></button>
-    <button class="side"><i>⚙️</i><small>Ayarlar</small></button></div>
-    <div id="joystick-zone" style="display: none; transform-origin: left bottom; transform: scale(1);"><div id="joy-knob"></div></div>
+    </div>
+    <div id="joystick-zone"><div id="joy-knob"></div></div>
     <button id="jump-btn">ZIPLA</button>
     <div class="hint">WASD: Hareket · Boşluk: Zıpla · Sürükle: Kamera</div>
   </div>
@@ -1021,16 +1023,16 @@
   <div id="menu">
     <div class="logo">
       <h1>The Pet King<br>Simulator</h1>
-      <p><span class="version-tag">v0.9.3.2</span> · Yeni nesil pet macerası</p>
-        <div class="menu-summary" id="menu-summary">🆔 PK-QJFCQD · 320,9 Z · 0,00 Krom · 🐾 7 Pet</div>
+      <p><span class="version-tag">v0.9.4</span> · Yeni nesil pet macerası</p>
+        <div class="menu-summary" id="menu-summary"></div>
     </div>
     <div class="card">
       <label for="name-in">👤 Kullanıcı Adı</label>
       <input id="name-in" maxlength="16" autocomplete="off">
       <div class="err" id="name-err"></div>
-      <button class="btn big" id="start">🎮 Tek Başına Oyna</button>
-      <div class="info" id="menu-info">Kayıtlı ilerleme: 320,9 Z · 0,00 Krom · 7 pet</div>
-      <button class="btn big host-cta">🚀 Sunucu Kur (Host Ol)</button><div class="row"><input placeholder="TPK-1234" maxlength="8" style="flex:1" aria-label="Oda kodu"><button class="btn">🔑 Bağlan</button></div></div>
+      <button class="btn big" id="start">OYUNA BAŞLA</button>
+      <div class="info" id="menu-info"></div>
+      </div>
       <nav class="menu-tools" aria-label="Hızlı erişim">
         <button id="menu-settings" type="button">⚙️ Ayarlar</button>
         <button id="menu-notes" type="button">📖 Güncelleme Notları</button>
@@ -1039,7 +1041,7 @@
       </nav>
     </div>
     <!-- ===== MODAL PENCERE ===== -->
-  <div id="modal" hidden="">
+  <div id="modal" hidden>
     <section class="sheet">
       <header class="sh">
         <h2 id="m-title"></h2>
@@ -1064,9 +1066,11 @@
     const jk = $('joy-knob');
     const feverVig = $('fever-vignette');
 
-    // Mevcut kayıt anahtarı korunur ve v0.9.3.2 alanlarına güvenle taşınır
+    // Mevcut kayıt anahtarı korunur ve v0.9.4 alanlarına güvenle taşınır
     const KEY = 'tpks-v0931-profile';
-    const VERSION = 'v0.9.3.2';
+    const VERSION = 'v0.9.4';
+      const KROM_TO_TRY = 3;
+      const XX = 0, XZ = -180, MAXXC = 18;
 
     // Ada yarıçapları ve merkez konumları
     const ISL = 26;
@@ -1112,7 +1116,7 @@
     const MAX_PARTS = 100;
 
     // Ada bonusları (normal kristaller için; Krom Damarına asla uygulanmaz)
-    const ISLAND_BONUS = { main: 0, hell: 0.5, ice: 1.0, star: 2.0, void: 3.5 };
+    const ISLAND_BONUS = { main: 0, hell: 0.5, ice: 1.0, star: 2.0, void: 3.5, xmas: 1.0 };
 
     // Fever ayarları
     const FEVER_DURATION = 10;
@@ -1142,6 +1146,7 @@
       iceEgg:   { x: IX,            z: -10,           r: 3.5 },
       starEgg:  { x: SX,            z: -10,           r: 3.5 },
       miner:    { x: 0, z: -7, r: 2.5 },
+        xmasFinish: { x: XX + 2, z: XZ - 9, r: 2.8 },
         voidEgg:  { x: VX,            z: -10,           r: 3.5 }
     };
 
@@ -1151,6 +1156,7 @@
     const keys = {};
     const cs = { yaw: 0, pitch: .45, dist: 9 };
     const pl = { vy: 0, walk: 0, face: 0, cheer: 0 };
+      let grounded = true;
 
     const petMap = new Map();
     const crys = [];
@@ -1159,7 +1165,7 @@
     const zoneInside = {
       shop: false, gold: false, rainbow: false,
       gate: false, iceGate: false, starGate: false, voidGate: false,
-      hellEgg: false, golem: false, iceEgg: false, starEgg: false, voidEgg: false, miner: false
+      hellEgg: false, golem: false, iceEgg: false, starEgg: false, voidEgg: false, miner: false, xmasFinish: false
     };
 
     let eggA = null;
@@ -1193,7 +1199,8 @@
       hell: new THREE.Color(0x2a0808),
       ice:  new THREE.Color(0x162a3d),
       star: new THREE.Color(0x1b1038),
-      void: new THREE.Color(0x0b0f1e)
+      void: new THREE.Color(0x0b0f1e),
+        xmas: new THREE.Color(0x102b49)
     };
 
     // ===== 3. VERİ TABLOLARI (PETLER, ENDERLİKLER, YUMURTALAR, GOLEM) =====
@@ -1269,7 +1276,8 @@
       krom_ejderi:     { n: 'Krom Ejderi',     r: 'mythic',    b: 28.00, a: ['speed', 0.30],  c: 0xe2e8f0, s: 'oct', p: ['horns', 'wings', 'crown', 'halo', 'orbit'] }
     };
 
-    PETS.yobaz_baba = { n: 'Yobaz Baba', r: 'ultra', b: 20.0, a: ['income', 25], c: 0x2a0a12, s: 'sph', p: ['santa'] };
+    PETS.kutu = { n: 'Kutu', r: 'ultra', b: 10, a: ['income', 5], incomeInterval: 1, c: 0xdc2626, s: 'box', p: ['gift'] };
+      PETS.yobaz_baba = { n: 'Yobaz Baba', r: 'ultra', b: 20.0, a: ['income', 25], c: 0x2a0a12, s: 'sph', p: ['santa'] };
 
     // Tüccar Golem: Yalnızca 3. ve 4. Adadaki petlerin Gökkuşağı versiyonları (10.20 - 30.78 Krom)
     const GOLEM_OFFERS = [
@@ -1315,7 +1323,7 @@
       { id: 'rainbow',   t: 'Gökkuşağı Pet Üret',   g: 1,  r: 450, p: () => S.q.rainbow }
     ];
 
-    // ===== 4. KAYIT SİSTEMİ (v0.9.3.2 MİGRASYON DAHİL) =====
+    // ===== 4. KAYIT SİSTEMİ (v0.9.4 MİGRASYON DAHİL) =====
     const DEF = () => ({
       name: '',
       z: 0,
@@ -1332,7 +1340,8 @@
       iceUnlocked: false,
       starUnlocked: false,
       voidUnlocked: false,
-      starterPackBought: false, xmasPackBought: false, orders: [], drafts: {}, lastOrderSeq: 0,
+      xmasParkourDone: false,
+        starterPackBought: false, xmasPackBought: false, orders: [], drafts: {}, lastOrderSeq: 0,
       rebirths: 0,
       index: {},
       streak: 0,
@@ -1372,7 +1381,8 @@
       const d = DEF();
       const s = { ...d, ...r, q: { ...d.q, ...r.q }, index: r.index || {}, drafts: r.drafts || {} };
       ['inv', 'eq', 'orders', 'claimed'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
-      s.inv = s.inv.filter(i => i && PETS[i.id]);
+      s.xmasParkourDone = s.xmasParkourDone === true;
+        s.inv = s.inv.filter(i => i && PETS[i.id]);
         s.zMinerLevel = Number.isInteger(+s.zMinerLevel) ? Math.max(0, Math.min(5, +s.zMinerLevel)) : 0;
         s.zMinerBank = Number.isFinite(+s.zMinerBank) ? Math.max(0, +s.zMinerBank) : 0;
       const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1396,7 +1406,8 @@
         : r.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     };
 
-    const fmtKrom = n => Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtTL = n => (Math.round(n * 100) / 100).toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+      const fmtKrom = n => Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     function fmtShort(n) {
       const num = Number(n) || 0;
@@ -1440,6 +1451,7 @@
 
     function currentIsland() {
       const x = P.position.x;
+      if (Math.abs(P.position.z-XZ)<75 && Math.abs(x-XX)<75) return 'xmas';
       if (x < -46) return 'ice';
       if (x > 185) return 'void';
       if (x > 115) return 'star';
@@ -1452,7 +1464,8 @@
       hell: '🔥 Cehennem Adası (+0.5 Z)',
       ice:  '❄️ Buzul Adası (+1 Z)',
       star: '✨ Yıldız Bulutu (+2 Z)',
-      void: '⬛ Krom Boşluğu (+3.5 Z)'
+      void: '⬛ Krom Boşluğu (+3.5 Z)',
+        xmas: '🎄 Yılbaşı Adası (+1 Z)'
     };
 
     const crystalGain = (islandKey = null) => {
@@ -1465,7 +1478,7 @@
     const fmtAb = (a, tier) => {
       const m = typeof tier === 'string' ? tierAddFactor(tier) : (tier ? TIER_ADD_FACTOR.gold : 1);
       const v = a[1] * m;
-      if (a[0] === 'income') return `+${fmtZ(v)} Z / ${INCOME_INTERVAL} sn`;
+      if (a[0] === 'income') return `+${fmtZ(v)} Z / ${a === PETS.kutu.a ? 1 : INCOME_INTERVAL} sn`;
       if (a[0] === 'magnet') return `+${Number(v.toFixed(1))} menzil`;
       return `+%${Math.round(v * 100)}`;
     };
@@ -2018,7 +2031,41 @@
     voidEggLbl.position.set(0, 4.3, -1.6);
     voidEggGroup.add(voidEggLbl);
 
-    // ===== 9. KRİSTALLER VE NADİR KROM DAMARLARI =====
+    // ===== YILBAŞI EVENT ADASI =====
+      const xmasGroup=new THREE.Group(); xmasGroup.position.set(XX,0,XZ);scene.add(xmasGroup);
+      part(xmasGroup,new THREE.CylinderGeometry(24,25,2,48),mat(0xe0f2fe),0,-1,0);
+      part(xmasGroup,new THREE.TorusGeometry(23.5,.25,8,64),mat(0xfacc15,0xf59e0b,1),0,.05,0,Math.PI/2);
+      const xmasLight=new THREE.PointLight(0xffc86a,1.8,55);xmasLight.position.set(XX,10,XZ);scene.add(xmasLight);
+      function pine(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);xmasGroup.add(g);
+        part(g,new THREE.CylinderGeometry(.3,.4,2,8),mat(0x78350f),0,1,0);
+        for(let i=0;i<3;i++)part(g,new THREE.ConeGeometry(2-i*.4,2.8,9),mat(i%2?0x15803d:0x166534),0,2.2+i*1.15,0);
+        part(g,new THREE.ConeGeometry(.7,.55,9),mat(0xffffff),0,5.45,0);
+      }
+      [[-15,-13],[-18,6],[17,12],[15,-12],[-9,17],[8,18]].forEach(([x,z])=>pine(x,z));
+      pine(0,0,2.4);
+      for(let i=0;i<24;i++){const a=i*Math.PI*2/24, y=2+i%8*1.5;part(xmasGroup,new THREE.SphereGeometry(.22,8,6),mat([0xdc2626,0x22c55e,0xfacc15][i%3],[0xdc2626,0x22c55e,0xfacc15][i%3],1.6),Math.cos(a)*(4.4-y*.16),y,Math.sin(a)*(4.4-y*.16));}
+      const xmasPlatforms=[];
+      const path=[[0,-17,1.2],[2,-20,2.5],[5,-22,3.8],[8,-21,5.1],[10,-18,6.4],[9,-15,7.7],[6,-13,9],[3,-14,10.3],[0,-17,11.6],[-3,-19,12.9],[-5,-16,14.2],[-3,-12,15.5],[2,-9,16.8]];
+      path.forEach(([x,z,y],i)=>{const w=i===12?5:2.8,d=i===12?5:2.8;
+        const mesh=part(xmasGroup,new THREE.BoxGeometry(w,.55,d),mat(i===12?0xfacc15:i%3===0?0xf8fafc:i%3===1?0xdc2626:0x67e8f9),x,y-.275,z-XZ);
+        if(i%3===1){part(xmasGroup,new THREE.BoxGeometry(.22,.08,d),mat(0xfacc15),x,y+.05,z-XZ);}
+        xmasPlatforms.push({mesh,w,d,y,baseX:x,baseY:y,moving:i===3||i===7||i===10});
+      });
+      const startLabel=makeLabel('🎄 PARKUR BAŞLANGICI','#facc15','rgba(20,40,65,.9)',7,1.3);startLabel.position.set(0,3,-14);xmasGroup.add(startLabel);
+      const finishLabel=makeLabel('🎁 ÖDÜL: KUTU (Ultra)','#facc15','rgba(100,15,25,.95)',7,1.3);finishLabel.position.set(2,20.3,-9);xmasGroup.add(finishLabel);
+      part(xmasGroup,new THREE.CylinderGeometry(.3,.3,5,12),new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:.35}),2,19.5,-9);
+      const snowGeo=new THREE.BufferGeometry(),snowPos=new Float32Array(90*3);
+      for(let i=0;i<90;i++){snowPos[i*3]=(Math.random()-.5)*48;snowPos[i*3+1]=Math.random()*25;snowPos[i*3+2]=(Math.random()-.5)*48;}
+      snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+      const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.16,transparent:true,opacity:.75}));xmasGroup.add(snow);
+      function finishXmas(){if(S.xmasParkourDone){toast('Bu parkuru zaten tamamladın ve Kutu petini aldın! 🎁');return;}
+        S.xmasParkourDone=true;const it={uid:nid(),id:'kutu',tier:'normal',gold:false,rainbow:false,locked:true};S.inv.push(it);recordIndex('kutu','normal');lastPets=[it];
+        SFX.fever();burst(P.position.x,P.position.y+2,P.position.z,0xfacc15,35);save();hud(true);openPanel('reveal');
+      }
+      function animateXmas(dt,t){for(let i=0;i<xmasPlatforms.length;i++){const q=xmasPlatforms[i];if(q.moving){q.mesh.position.x=q.baseX+Math.sin(t*1.3+i)*.45;}}
+        const a=snowGeo.attributes.position;for(let i=0;i<90;i++){let y=a.getY(i)-dt*(.8+i%5*.18);if(y<0)y=25;a.setY(i,y);}a.needsUpdate=true;
+      }
+      // ===== 9. KRİSTALLER VE NADİR KROM DAMARLARI =====
     const cGeo = new THREE.OctahedronGeometry(.44);
     const bossGeo = new THREE.OctahedronGeometry(1.05);
     const chromeGeo = new THREE.OctahedronGeometry(.78);
@@ -2027,11 +2074,12 @@
       hell: HELL_CR_COLORS.map(c => mat(c, c, 1.0)),
       ice:  ICE_CR_COLORS.map(c => mat(c, c, .35, .6)),
       star: STAR_CR_COLORS.map(c => mat(c, c, 1.1)),
-      void: VOID_CR_COLORS.map(c => mat(c, c, .9, .35))
+      void: VOID_CR_COLORS.map(c => mat(c, c, .9, .35)),
+        xmas: [0xdc2626,0x22c55e,0xfacc15,0xf8fafc].map(c=>mat(c,c,1))
     };
-    const colorsByIsland = { main: CR_COLORS, hell: HELL_CR_COLORS, ice: ICE_CR_COLORS, star: STAR_CR_COLORS, void: VOID_CR_COLORS };
-    const centerByIsland = { main: 0, hell: HX, ice: IX, star: SX, void: VX };
-    const radByIsland = { main: ISL - 3.2, hell: HISL - 3.5, ice: IISL - 3.5, star: SISL - 3.5, void: VISL - 3.5 };
+    const colorsByIsland = { main: CR_COLORS, hell: HELL_CR_COLORS, ice: ICE_CR_COLORS, star: STAR_CR_COLORS, void: VOID_CR_COLORS, xmas: [0xdc2626,0x22c55e,0xfacc15,0xf8fafc] };
+    const centerByIsland = { main: 0, hell: HX, ice: IX, star: SX, void: VX, xmas: XX };
+    const radByIsland = { main: ISL - 3.2, hell: HISL - 3.5, ice: IISL - 3.5, star: SISL - 3.5, void: VISL - 3.5, xmas: 19 };
 
     function spawnC(island = 'main', isBoss = false) {
       const a = Math.random() * Math.PI * 2;
@@ -2211,6 +2259,20 @@
         return o;
       };
       const wings = [], tail = [], spinners = [], wiggles = [];
+        if (has('gift')) {
+          const red=mat(0xdc2626,0x991b1b,.3), ribbon=mat(0xfacc15,0xf59e0b,.8), green=mat(0x22c55e,0x15803d,.6);
+          add('box',red,[0,.58,0],[.9,.9,.9]);
+          add('box',ribbon,[0,.58,.47],[.17,.91,.055]); add('box',green,[0,.58,.475],[.9,.16,.055]);
+          add('box',ribbon,[0,1.05,0],[.18,.1,1]); add('box',green,[0,1.06,0],[1,.1,.18]);
+          for(const side of [-1,1]) {
+            const arm=pivot(side*.51,.66,0); add('ball',green,[side*.14,-.08,0],[.17,.13,.15],[0,0,0],arm); wiggles.push(arm);
+            add('ball',light,[side*.22,.7,.49],[.16,.19,.055]); add('ball',ink,[side*.22,.7,.54],[.09,.12,.035]); add('ball',shine,[side*.22-.035,.77,.565],[.04,.04,.015]);
+            add('ring',ribbon,[side*.21,1.19,0],[.21,.13,.18],[0,side*.5,side*.45]);
+          }
+          add('ball',ink,[0,.43,.5],[.12,.055,.035]);
+          const aura=add('ring',ribbon,[0,.58,0],[.8,.8,.55],[Math.PI/2,0,0]); spinners.push(aura);
+          Object.assign(g.userData,{bodyMat:red,model,wings,tail,spinners,wiggles,lamp:null}); return g;
+        }
       // Yobaz Baba: gotik, karanlık Noel Baba
       if (has('santa')) {
         const coat = mat(0x2a0a12, 0x3f0713, .35), dark = mat(0x08060a), beard = mat(0x3f3a46);
@@ -2386,7 +2448,7 @@
         const g = buildPet(PETS[it.id], tier);
         g.position.copy(P.position);
         scene.add(g);
-        petMap.set(u, { g, id: it.id, tier, t: null, scan: 0, ph: Math.random() * 6, inc: INCOME_INTERVAL });
+        petMap.set(u, { g, id: it.id, tier, t: null, scan: 0, ph: Math.random() * 6, inc: PETS[it.id].incomeInterval || INCOME_INTERVAL });
       });
       hud(true);
     }
@@ -2444,7 +2506,7 @@
           if (d.a[0] === 'income') {
             p.inc -= dt;
             if (p.inc <= 0) {
-              p.inc = INCOME_INTERVAL;
+              p.inc += d.incomeInterval || INCOME_INTERVAL;
               const v = d.a[1] * tierAddFactor(p.tier);
               S.z += v;
               hud(true);
@@ -2621,6 +2683,7 @@
     }
 
     function clampPlayerPosition() {
+      if(currentIsland() === 'xmas') return;
       _snap.d = Infinity;
       tryCircle(0, 0, ISL - 1.3);
       tryBridge(H_BRIDGE_MIN - 2, S.hellUnlocked ? H_BRIDGE_MAX + 2 : H_BRIDGE_MIN + .8);
@@ -2697,10 +2760,10 @@
         const btn = S[p.flag] ? '<button class="btn off big">✓ Alındı</button>'
           : w ? `<button class="btn off big">⏳ Onay Bekliyor (#${w.code})</button>`
           : `<button class="btn pay big" data-a="buyPack" data-id="${id}">Satın Al</button>`;
-        return `<div class="pack ${p.cls}"><b>${p.n} · ${tl(p.price)}</b><small>${p.desc}</small>${btn}</div>`;
+        return `<div class="pack ${p.cls}"><b>${p.n} · ${tl(p.price)}</b><small>≈ ${fmtKrom(p.price/KROM_TO_TRY)} Krom</small><small>${p.desc}</small>${btn}</div>`;
       }).join('');
       const list = [...S.orders].reverse().map(o => `<div class="item"><div><b>#${o.code} · ${o.packName}</b><small>${tl(o.price)} · ${STATUS[o.status]}</small></div></div>`).join('');
-      return cards + '<h3>Siparişlerim</h3>' + (list || '<p class="empty">Henüz siparişin yok.</p>');
+      return `<p class="tip">Bilgi amaçlı kur: 1 Krom = 3,00 TL. Paket fiyatları değişmedi.</p>` + cards + '<h3>Siparişlerim</h3>' + (list || '<p class="empty">Henüz siparişin yok.</p>');
     }
 
     function payH() {
@@ -2796,7 +2859,7 @@
     addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
     function jump() {
-      if (ui.locked || game.menu || P.position.y > .01) return;
+      if (ui.locked || game.menu || !grounded) return;
       pl.vy = 8.5;
       SFX.jump();
     }
@@ -2847,6 +2910,7 @@
       $('h-name').textContent = (S.rebirths > 0 ? `♻${S.rebirths} ` : '') + (S.name || 'Kral');
       $('h-z').textContent = fmtShort(S.z);
       $('h-krom').textContent = fmtKrom(S.krom);
+        $('b-krom').title = `${fmtKrom(S.krom)} Krom ≈ ${fmtTL(S.krom*KROM_TO_TRY)} TL · 1 Krom = 3 TL`;
       $('h-pets').textContent = `🐾 ${S.eq.length}/${S.slots} Takılı`;
       $('h-rate').textContent = `⚡ ${fmtShort(crystalGain())} Z / kristal`;
       $('h-zone').textContent = ISLAND_LABEL[isl];
@@ -2956,7 +3020,7 @@
     }
 
     function tierBadge(tier, rName) {
-      if (rName === 'Ultra') return '<span class="badge ultra">Ultra · 10x Z</span>';
+      if (rName === 'Ultra') return '<span class="badge ultra">Ultra</span>';
       if (tier === 'rainbow') return `<span class="badge rb">🌈 Gökkuşağı (3.5x)</span>`;
       if (tier === 'gold') return `<span class="badge">${rName} · ✦ Altın (1.7x)</span>`;
       return `<span class="badge">${rName}</span>`;
@@ -2978,7 +3042,7 @@
           const gotAny = rec.normal || rec.gold || rec.rainbow;
           return `<div class="card2 ${gotAny ? '' : 'locked'}" style="--c:${r[1]}">
             <span class="badge">${r[0]}</span>
-            <b>${gotAny ? d.n : '???'}${d.r === 'ultra' ? ' · 10x Z' : ''}</b>
+            <b>${gotAny ? d.n : '???'}${id === 'kutu' ? ' · +5 Z/sn' : d.r === 'ultra' ? ' · 10x Z' : ''}</b>
             <small>${gotAny ? `⚡ +${fmtZ(d.b * 0.5)} Z · ${ABT[d.a[0]]}` : 'Henüz keşfedilmedi'}</small>
             <div class="idx-dots">
               <span class="idx-dot ${rec.normal ? 'got' : ''}">N</span>
@@ -3059,7 +3123,7 @@
         <p class="tip" id="miner-countdown">Sonraki üretim: ${(5 - minerElapsed).toFixed(1)} sn</p>
         ${next ? `<button class="btn big ${S.z < next.cost ? 'off' : ''}" data-a="upgradeMiner">${level ? 'Yükselt' : 'Satın Al'} · ${fmtZ(next.cost)} Z → +${next.gain} Z / 5 sn</button>` : '<div class="badge">MAKSİMUM SEVİYE</div>'}`;
     }
-    function notesH() { return `<p class="tip">v0.9.3.2: Modern ana menü, Tüccar Golem’de %35 indirim, %20 hızlı Krom Damarı yenilenmesi ve beş seviyeli pasif Z Miner.</p>`; }
+    function notesH() { return `<p class="tip">v0.9.4: Modern ana menü, Tüccar Golem’de %35 indirim, %20 hızlı Krom Damarı yenilenmesi ve beş seviyeli pasif Z Miner.</p>`; }
     function guideH() { return `<p class="tip">WASD / yön tuşları: hareket · Boşluk: zıplama · Sürükle: kamera · Mobilde joystick ve ZIPLA düğmesi.<br><br>Sunucu Kur ile oda oluştur, oda kodunu arkadaşına gönder. Kod ile Katıl seçeneğiyle aynı odaya gir.<br><br>Z Miner, oyun açıkken her 5 saniyede Z üretir. Krom yalnızca 5. Adadaki nadir damarlardan toplanır.</p>`; }
     let minerElapsed = 0;
     function upgradeMiner() {
@@ -3143,7 +3207,7 @@
       const header = `<div class="krom-box">
         <span class="krom-ico" style="width:28px;height:28px"></span>
         <div>
-          <b>Krom Bakiyen: ${fmtKrom(S.krom)} Krom</b><br>
+          <b>Krom Bakiyen: ${fmtKrom(S.krom)} Krom ≈ ${fmtTL(S.krom*KROM_TO_TRY)} TL</b><br>
           <small>Krom yalnızca 5. Ada (Krom Boşluğu) içindeki nadir Krom Damarlarından (0,02 – 0,05) kazanılır.</small>
         </div>
       </div>
@@ -3159,7 +3223,7 @@
             <span class="badge rb">🌈 Gökkuşağı (3.5x)</span>
           </div>
           <b>${d.n}</b>
-          <span class="badge" style="--c:#4ade80">-%35 İndirim</span><small><s>${fmtKrom(off.oldPrice)} Krom</s> → <b>${fmtKrom(off.price)} Krom</b></small><small>${off.island}<br>⚡ +${fmtZ(power)} Z / kristal<br>${ABT[d.a[0]]}: ${fmtAb(d.a, 'rainbow')}</small>
+          <span class="badge" style="--c:#4ade80">-%35 İndirim</span><small><s>${fmtKrom(off.oldPrice)} Krom</s> → <b>${fmtKrom(off.price)} Krom</b> <small>(≈ ${fmtTL(Math.round(off.price*KROM_TO_TRY*100)/100)} TL)</small></small><small>${off.island}<br>⚡ +${fmtZ(power)} Z / kristal<br>${ABT[d.a[0]]}: ${fmtAb(d.a, 'rainbow')}</small>
           <button class="btn sm ${canBuy ? 'krom' : 'off'}" style="width:100%;margin-top:4px" data-a="buyGolem" data-id="${off.id}">${fmtKrom(off.price)} Krom</button>
         </div>`;
       }).join('');
@@ -3173,7 +3237,8 @@
         { k: 'hell', name: '🔥 Cehennem Adası', mult: '+0.5 Z', unlocked: S.hellUnlocked, cost: HELL_COST, desc: 'Genişletilmiş batı alanı, Tüccar Golem ve Cehennem Yumurtası' },
         { k: 'ice',  name: '❄️ Buzul Adası', mult: '+1 Z', unlocked: S.iceUnlocked, cost: ICE_COST, desc: '+%10 kristal spawn hızı ve 2.25K Z Buzul Yumurtası' },
         { k: 'star', name: '✨ Yıldız Bulutu Adası', mult: '+2 Z', unlocked: S.starUnlocked, cost: STAR_COST, desc: 'Kozmik sütunlar ve Yıldız Yumurtası (Cehennem gerekir)' },
-        { k: 'void', name: '⬛ Krom Boşluğu', mult: '+3.5 Z', unlocked: S.voidUnlocked, cost: VOID_COST, desc: 'Nadir Krom Damarları (tek Krom kaynağı) ve 120K Z Krom Yumurtası' }
+        { k: 'xmas', name: '🎄 Yılbaşı Event Adası', mult: '+1 Z', unlocked: true, cost: 0, desc: 'Ücretsiz gizli ada · 12 aşamalı parkur · Ultra Kutu ödülü' },
+          { k: 'void', name: '⬛ Krom Boşluğu', mult: '+3.5 Z', unlocked: S.voidUnlocked, cost: VOID_COST, desc: 'Nadir Krom Damarları (tek Krom kaynağı) ve 120K Z Krom Yumurtası' }
       ];
       return `<p class="tip">Kilidi açık adalara tek dokunuşla ışınlanabilirsin!</p>` + list.map(a => {
         let btn = '';
@@ -3456,10 +3521,10 @@
     }
 
     function teleportTo(key) {
-      const target = { main: 0, hell: HX, ice: IX, star: SX, void: VX }[key];
+      const target = { main: 0, hell: HX, ice: IX, star: SX, void: VX, xmas: XX }[key];
       if (target === undefined) return;
       if ((key === 'hell' && !S.hellUnlocked) || (key === 'ice' && !S.iceUnlocked) || (key === 'star' && !S.starUnlocked) || (key === 'void' && !S.voidUnlocked)) return;
-      P.position.set(target, 0, 2);
+      P.position.set(target, 0, key === 'xmas' ? XZ + 8 : 2);
       pl.vy = 0;
       for (const zk in zoneInside) zoneInside[zk] = false;
       for (const p of petMap.values()) { releaseTarget(p); p.g.position.set(target, 1.5, 4); }
@@ -3615,6 +3680,7 @@
     for (let i = 0; i < MAXIC; i++) spawnC('ice');
     for (let i = 0; i < MAXSC; i++) spawnC('star');
     for (let i = 0; i < MAXVC; i++) spawnC('void');
+      for (let i = 0; i < MAXXC; i++) spawnC('xmas');
     spawnChromeNode(); // 5. Ada için ilk nadir Krom Damarı
     showMenu();
     syncPets();
@@ -3641,6 +3707,8 @@
       check('iceEgg', ZONES.iceEgg, 'iceEgg', S.iceUnlocked);
       check('starEgg', ZONES.starEgg, 'starEgg', S.starUnlocked);
       check('voidEgg', ZONES.voidEgg, 'voidEgg', S.voidUnlocked);
+        if(currentIsland()==='xmas' && P.position.y>14 && Math.hypot(px-ZONES.xmasFinish.x,pz-ZONES.xmasFinish.z)<ZONES.xmasFinish.r && !zoneInside.xmasFinish) { zoneInside.xmasFinish=true; finishXmas(); }
+        else if(Math.hypot(px-ZONES.xmasFinish.x,pz-ZONES.xmasFinish.z)>ZONES.xmasFinish.r) zoneInside.xmasFinish=false;
     }
 
     function loop() {
@@ -3674,8 +3742,14 @@
       // 2. Zıplama ve yer çekimi
       pl.vy -= 22 * dt;
       P.position.y += pl.vy * dt;
-      if (P.position.y <= 0) { P.position.y = 0; pl.vy = 0; }
-      const air = P.position.y > .01;
+      if (currentIsland() === 'xmas') {
+          grounded=false;
+          let floor = Math.hypot(P.position.x-XX,P.position.z-XZ)<23 ? 0 : -999;
+          for(const q of xmasPlatforms) if(Math.abs(P.position.x-q.mesh.position.x)<q.w/2+.28 && Math.abs(P.position.z-(XZ+q.mesh.position.z))<q.d/2+.28 && q.y<=P.position.y-pl.vy*dt+.12 && q.y>floor) floor=q.y;
+          if(pl.vy<=0 && P.position.y<=floor && floor>-999){P.position.y=floor;pl.vy=0;grounded=true;}
+          if(P.position.y < -2){P.position.set(XX,0,XZ+8);pl.vy=0;grounded=true;toast('Tekrar dene!');}
+        } else if (P.position.y <= 0) { P.position.y = 0; pl.vy = 0; grounded=true; } else grounded=false;
+      const air = !grounded;
       let dr = pl.face - P.rotation.y;
       dr = Math.atan2(Math.sin(dr), Math.cos(dr));
       P.rotation.y += dr * Math.min(1, dt * 10);
@@ -3730,6 +3804,7 @@
       cam.lookAt(_vCamTarget);
 
       // 6. Dünya animasyonları
+        if(currentIsland()==='xmas') animateXmas(dt,t);
       tower.rotation.y += dt * .6;
         minerCore.rotation.y += dt * (1 + S.zMinerLevel * .25);
         minerCore.position.y = 2.8 + Math.sin(t * 2.5) * .18;
@@ -3817,7 +3892,7 @@
       // 7. Kristal, Krom Damarı, Boss ve toplama
       if (!game.menu) {
         if ((respawnT -= dt) <= 0) {
-          let mCnt = 0, hCnt = 0, sCnt = 0, vCnt = 0;
+          let mCnt = 0, hCnt = 0, sCnt = 0, vCnt = 0, xCnt = 0;
           for (let i = 0; i < crys.length; i++) {
             const c = crys[i];
             if (c.isBoss) continue;
@@ -3825,11 +3900,13 @@
             else if (c.island === 'hell') hCnt++;
             else if (c.island === 'star') sCnt++;
             else if (c.island === 'void') vCnt++;
+              else if (c.island === 'xmas') xCnt++;
           }
           if (mCnt < MAXC) spawnC('main');
           else if (hCnt < MAXHC) spawnC('hell');
           else if (sCnt < MAXSC) spawnC('star');
           else if (vCnt < MAXVC) spawnC('void');
+            if(xCnt < MAXXC) spawnC('xmas');
           respawnT = .5;
         }
         if ((iceRespawnT -= dt) <= 0) {
@@ -3845,9 +3922,9 @@
           chromeRespawnT = CHROME_RESPAWN_MIN + Math.random() * (CHROME_RESPAWN_MAX - CHROME_RESPAWN_MIN);
         }
         if ((bossT -= dt) <= 0) {
-          const hasBoss = { main: false, hell: false, ice: false, star: false, void: false };
+          const hasBoss = { main: false, hell: false, ice: false, star: false, void: false, xmas: false };
           for (let i = 0; i < crys.length; i++) if (crys[i].isBoss) hasBoss[crys[i].island] = true;
-          ['main', 'hell', 'ice', 'star', 'void'].forEach(k => { if (!hasBoss[k]) spawnC(k, true); });
+          ['main', 'hell', 'ice', 'star', 'void', 'xmas'].forEach(k => { if (!hasBoss[k]) spawnC(k, true); });
           bossT = BOSS_INTERVAL;
         }
 
@@ -3900,7 +3977,7 @@
     loop();
   </script>
 <script>
-// ===== v0.9.3.2 EKLENTİSİ: ONLINE, AYARLAR, OYUNCU KİMLİĞİ =====
+// ===== v0.9.4 EKLENTİSİ: ONLINE, AYARLAR, OYUNCU KİMLİĞİ =====
 (() => {
   const PID = S.playerId;
   const CFG = S.settings = Object.assign({ volume: 1, quality: 'high', particles: true, tags: true, sens: 1, joy: 'auto', joySize: 1 }, S.settings);
@@ -4216,6 +4293,5 @@
   } catch (e) { console.warn('openPanel bağlanamadı', e); }
 })();
 </script>
-
-
-</body></html>
+</body>
+</html>
